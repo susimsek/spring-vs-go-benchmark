@@ -58,9 +58,8 @@ services:
 
   spring-jvm:
     profiles: [spring-jvm]
-    build:
-      context: .
-      dockerfile: apps/spring/Dockerfile.jvm
+    image: docker.io/${DOCKERHUB_USERNAME:-suayb}/spring-vs-go-benchmark:spring-jvm
+    pull_policy: always
     environment: &spring-environment
       PORT: "8080"
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-todo_benchmark}
@@ -94,9 +93,8 @@ services:
 
   spring-native:
     profiles: [spring-native]
-    build:
-      context: .
-      dockerfile: apps/spring/Dockerfile.native
+    image: docker.io/${DOCKERHUB_USERNAME:-suayb}/spring-vs-go-benchmark:spring-native
+    pull_policy: always
     environment: *spring-environment
     depends_on:
       postgres:
@@ -117,9 +115,8 @@ services:
 
   go:
     profiles: [go]
-    build:
-      context: .
-      dockerfile: apps/go/Dockerfile
+    image: docker.io/${DOCKERHUB_USERNAME:-suayb}/spring-vs-go-benchmark:go
+    pull_policy: always
     environment:
       PORT: "8080"
       DATABASE_URL: postgres://${POSTGRES_USER:-benchmark}:${POSTGRES_PASSWORD:?Copy .env.example to .env first}@postgres:5432/${POSTGRES_DB:-todo_benchmark}?sslmode=disable
@@ -151,9 +148,8 @@ services:
 
   k6:
     profiles: [load]
-    build:
-      context: .
-      dockerfile: load/k6/Dockerfile
+    image: docker.io/${DOCKERHUB_USERNAME:-suayb}/spring-vs-go-benchmark:k6
+    pull_policy: always
     environment:
       BASE_URL: ${BASE_URL:-http://todo-api:8080}
       JOURNEYS_PER_SEC: ${JOURNEYS_PER_SEC:-20}

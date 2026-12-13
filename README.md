@@ -14,14 +14,14 @@ Both applications use layered packages and share the PostgreSQL schema.
 
 ## Container images
 
-The CI builds all four Linux/amd64 images in parallel. Pull requests build without publishing; pushes to `main` and manual runs on `main` publish to Docker Hub:
+The CI builds and smoke-tests the JVM, Native Image, Go, and k6 containers for both Linux/amd64 and Linux/arm64 in parallel. Pull requests build without publishing; pushes to `main` and manual runs on `main` publish multi-architecture Docker Hub tags:
 
 - `docker.io/<username>/spring-vs-go-benchmark:spring-jvm`
 - `docker.io/<username>/spring-vs-go-benchmark:spring-native`
 - `docker.io/<username>/spring-vs-go-benchmark:go`
 - `docker.io/<username>/spring-vs-go-benchmark:k6`
 
-The Native container uses a statically linked musl executable, a CA certificate bundle, and the health probe in a scratch image. The Go container is a statically linked scratch image with CA certificates for TLS connections. The k6 container copies the official statically linked k6 2.4.0 binary into scratch and includes CA certificates plus a writable default summary directory. CI smoke tests execute the static k6 binary and verify it can write a summary. For a custom `RUN_ID` in the k6 container, mount or create the matching writable `results/<RUN_ID>` directory. Linux Native container artifacts are built with the `native` and `native-static` Maven profiles and staged under `dist/linux/`; host benchmark builds remain unchanged.
+The Native amd64 container uses a fully static musl executable in `scratch`; the arm64 executable uses GraalVM's mostly-static glibc mode and a Debian 13 distroless base because GraalVM Community does not support musl static linking on arm64. Both include the CA bundle and health probe. The Go container is a statically linked scratch image with CA certificates for TLS connections. The k6 container copies the official statically linked k6 2.4.0 binary into scratch and includes CA certificates plus a writable default summary directory. CI smoke tests execute the static k6 binary and verify it can write a summary. For a custom `RUN_ID` in the k6 container, mount or create the matching writable `results/<RUN_ID>` directory. Native container artifacts are built on native architecture runners with the `native` plus `native-static` (amd64) or `native-mostly-static` (arm64) Maven profiles and staged under `dist/linux/`; host benchmark builds remain unchanged.
 
 Each image also receives a candidate-specific commit tag, such as `spring-jvm-<commit-sha>`. Configure the repository Actions variable `DOCKERHUB_USERNAME` and secret `DOCKERHUB_TOKEN` with a Docker Hub access token that can push images. The workflow follows the Docker Hub variable/secret pattern used by [Kitezh](https://github.com/susimsek/kitezh).
 
@@ -63,7 +63,7 @@ Working acceptance limits are journey p95 <= 250 ms, p99 <= 500 ms, and failed j
 - Fiber and Huma use their default request-body limits. Spring has no project-specific general JSON body limit; its built-in multipart defaults are separate. The current API does not expose file-upload endpoints.
 - Spring and Go use their default transaction and database operation timeouts; Go propagates the incoming context. Spring allows 10 seconds per shutdown phase, and Go allows 10 seconds for HTTP graceful shutdown.
 - Todo and admin listings use zero-based `page` from 0 through 999 and `size` from 1 through 100 (default 20), with the same Spring Data `PagedModel` response shape in both implementations. Pages beyond 999 return a 422 validation error even when additional records exist.
-- Local observability uses the published [`susimsek/otel-lgtm` Homebrew tap](https://github.com/susimsek/homebrew-otel-lgtm). Install the formula with `brew tap susimsek/otel-lgtm` and `brew install susimsek/otel-lgtm/grafana-otel-lgtm`; manage it with Homebrew Services. Compose remains for the later container/CI phase.
+- Local observability uses the published [`susimsek/otel-lgtm` Homebrew tap](https://github.com/susimsek/homebrew-otel-lgtm). Install the formula with `brew tap susimsek/otel-lgtm` and `brew install susimsek/otel-lgtm/grafana-otel-lgtm`; manage it with Homebrew Services. Compose pulls the published multi-architecture images directly. After creating `.env`, run `docker compose pull` and start one candidate with `docker compose --profile spring-jvm up -d` (or use `spring-native` or `go`); run k6 with `docker compose --profile load run --rm k6`. Compose selects the host architecture from the image manifest.
 
 ## Results and implementation notes
 

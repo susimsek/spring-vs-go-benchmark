@@ -13,13 +13,24 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
+  IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
+
 jobs:
   go:
-    name: Go Fiber tests and image
-    runs-on: ubuntu-22.04
-    env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
-      IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
+    name: Go Fiber image (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - architecture: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v6
@@ -33,9 +44,9 @@ jobs:
       - name: Build Linux artifacts
         run: |
           mkdir -p dist/linux/go dist/linux/certs
-          (cd apps/go && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -pgo=auto -trimpath -ldflags='-s -w' -o ../../dist/linux/go/todo-api ./cmd/todo-api)
+          (cd apps/go && CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.architecture }} go build -pgo=auto -trimpath -ldflags='-s -w' -o ../../dist/linux/go/todo-api ./cmd/todo-api)
           cp /etc/ssl/certs/ca-certificates.crt dist/linux/certs/ca-certificates.crt
-          TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
+          TARGETARCH=${{ matrix.architecture }} bash ./scripts/build-container-healthcheck.sh
       - name: Smoke test Go container
         run: |
           docker build -f apps/go/Dockerfile -t todo-smoke .
@@ -51,20 +62,25 @@ jobs:
         with:
           context: .
           file: apps/go/Dockerfile
-          platforms: linux/amd64
+          platforms: ${{ matrix.platform }}
           push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          tags: |
-            ${{ env.IMAGE_REPOSITORY }}:go
-            ${{ env.IMAGE_REPOSITORY }}:go-${{ github.sha }}
-          cache-from: type=gha,scope=go
-          cache-to: type=gha,scope=go,mode=max
+          tags: ${{ env.IMAGE_REPOSITORY }}:go-${{ matrix.architecture }}-${{ github.sha }}
+          cache-from: type=gha,scope=go-${{ matrix.architecture }}
+          cache-to: type=gha,scope=go-${{ matrix.architecture }},mode=max
 
   spring-jvm:
-    name: Spring Boot JVM tests and image
-    runs-on: ubuntu-22.04
-    env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
-      IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
+    name: Spring Boot JVM image (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - architecture: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -80,7 +96,7 @@ jobs:
         run: |
           mkdir -p dist/linux/spring-jvm
           cp apps/spring/target/todo-api.jar dist/linux/spring-jvm/app.jar
-          TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
+          TARGETARCH=${{ matrix.architecture }} bash ./scripts/build-container-healthcheck.sh
       - name: Smoke test Spring JVM container
         run: |
           docker build -f apps/spring/Dockerfile.jvm -t todo-smoke .
@@ -96,20 +112,32 @@ jobs:
         with:
           context: .
           file: apps/spring/Dockerfile.jvm
-          platforms: linux/amd64
+          platforms: ${{ matrix.platform }}
           push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          tags: |
-            ${{ env.IMAGE_REPOSITORY }}:spring-jvm
-            ${{ env.IMAGE_REPOSITORY }}:spring-jvm-${{ github.sha }}
-          cache-from: type=gha,scope=spring-jvm
-          cache-to: type=gha,scope=spring-jvm,mode=max
+          tags: ${{ env.IMAGE_REPOSITORY }}:spring-jvm-${{ matrix.architecture }}-${{ github.sha }}
+          cache-from: type=gha,scope=spring-jvm-${{ matrix.architecture }}
+          cache-to: type=gha,scope=spring-jvm-${{ matrix.architecture }},mode=max
 
   spring-native:
-    name: Spring Boot Native Image
-    runs-on: ubuntu-22.04
-    env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
-      IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
+    name: Spring Boot Native Image (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+            native_image_musl: 'true'
+            native_profile: native-static
+            dockerfile: apps/spring/Dockerfile.native
+          - architecture: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            native_image_musl: 'false'
+            native_profile: native-mostly-static
+            dockerfile: apps/spring/Dockerfile.native.arm64
     steps:
       - uses: actions/checkout@v7
       - uses: graalvm/setup-graalvm@v1
@@ -117,22 +145,32 @@ jobs:
           distribution: graalvm-community
           java-version: '25'
           cache: maven
-          native-image-musl: 'true'
+          native-image-musl: ${{ matrix.native_image_musl }}
       - uses: docker/setup-buildx-action@v3
       - name: Build Spring Native Image
-        run: mvn -B -ntp -f apps/spring/pom.xml -Pnative,native-static -DskipTests native:compile
-      - name: Stage runtime artifacts
+        run: mvn -B -ntp -f apps/spring/pom.xml -Pnative,${{ matrix.native_profile }} -DskipTests native:compile
+      - name: Stage and verify runtime artifacts
+        env:
+          NATIVE_ARCHITECTURE: ${{ matrix.architecture }}
         run: |
-          mkdir -p dist/linux/spring-native
+          set -euo pipefail
+          mkdir -p dist/linux/spring-native dist/linux/certs dist/linux/tmp
           install -m 0755 apps/spring/target/native-executable dist/linux/spring-native/todo-api
           file apps/spring/target/native-executable
-          if ldd apps/spring/target/native-executable 2>&1 | grep -q 'not a dynamic executable'; then :; else exit 1; fi
-          TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
-          mkdir -p dist/linux/certs dist/linux/tmp
+          if [[ "$NATIVE_ARCHITECTURE" == amd64 ]]; then
+            ldd apps/spring/target/native-executable 2>&1 | grep -q 'not a dynamic executable'
+          else
+            ldd apps/spring/target/native-executable | tee "$RUNNER_TEMP/native-dependencies.txt"
+            ! grep -q 'not found' "$RUNNER_TEMP/native-dependencies.txt"
+            grep -q 'libc.so.6' "$RUNNER_TEMP/native-dependencies.txt"
+          fi
+          TARGETARCH="$NATIVE_ARCHITECTURE" bash ./scripts/build-container-healthcheck.sh
           cp /etc/ssl/certs/ca-certificates.crt dist/linux/certs/ca-certificates.crt
       - name: Smoke test Spring Native container
+        env:
+          NATIVE_DOCKERFILE: ${{ matrix.dockerfile }}
         run: |
-          docker build -f apps/spring/Dockerfile.native -t todo-smoke .
+          docker build -f "$NATIVE_DOCKERFILE" -t todo-smoke .
           bash scripts/smoke-container.sh todo-smoke /actuator/health/readiness spring
       - name: Log in to Docker Hub
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
@@ -144,21 +182,26 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: apps/spring/Dockerfile.native
-          platforms: linux/amd64
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ matrix.platform }}
           push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          tags: |
-            ${{ env.IMAGE_REPOSITORY }}:spring-native
-            ${{ env.IMAGE_REPOSITORY }}:spring-native-${{ github.sha }}
-          cache-from: type=gha,scope=spring-native
-          cache-to: type=gha,scope=spring-native,mode=max
+          tags: ${{ env.IMAGE_REPOSITORY }}:spring-native-${{ matrix.architecture }}-${{ github.sha }}
+          cache-from: type=gha,scope=spring-native-${{ matrix.architecture }}
+          cache-to: type=gha,scope=spring-native-${{ matrix.architecture }},mode=max
 
   k6:
-    name: k6 load test image
-    runs-on: ubuntu-22.04
-    env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
-      IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
+    name: k6 load test image (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - architecture: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
@@ -166,7 +209,8 @@ jobs:
         run: |
           set -euo pipefail
           image=grafana/k6:2.4.0
-          container="$(docker create "$image")"
+          docker pull --platform ${{ matrix.platform }} "$image"
+          container="$(docker create --platform ${{ matrix.platform }} "$image")"
           trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
           mkdir -p dist/linux/k6/home/k6/results/manual-run dist/linux/k6/tmp dist/linux/certs
           docker cp "$container:/usr/bin/k6" dist/linux/k6/k6
@@ -196,10 +240,33 @@ jobs:
         with:
           context: .
           file: load/k6/Dockerfile
-          platforms: linux/amd64
+          platforms: ${{ matrix.platform }}
           push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          tags: |
-            ${{ env.IMAGE_REPOSITORY }}:k6
-            ${{ env.IMAGE_REPOSITORY }}:k6-${{ github.sha }}
-          cache-from: type=gha,scope=k6
-          cache-to: type=gha,scope=k6,mode=max
+          tags: ${{ env.IMAGE_REPOSITORY }}:k6-${{ matrix.architecture }}-${{ github.sha }}
+          cache-from: type=gha,scope=k6-${{ matrix.architecture }}
+          cache-to: type=gha,scope=k6-${{ matrix.architecture }},mode=max
+
+  publish-multiarch-manifests:
+    name: Publish multi-architecture image tags
+    needs: [go, spring-jvm, spring-native, k6]
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to Docker Hub
+        uses: docker/login-action@184bdaa0721073962d2ff0199f1fb9940f07167d1 # v3.5.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Create multi-architecture manifests
+        env:
+          IMAGE_REPOSITORY: ${{ env.IMAGE_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          for image in go spring-jvm spring-native k6; do
+            docker buildx imagetools create \
+              --tag "$IMAGE_REPOSITORY:$image" \
+              --tag "$IMAGE_REPOSITORY:$image-$GITHUB_SHA" \
+              "$IMAGE_REPOSITORY:$image-amd64-$GITHUB_SHA" \
+              "$IMAGE_REPOSITORY:$image-arm64-$GITHUB_SHA"
+          done

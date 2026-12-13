@@ -3,6 +3,7 @@
 !apps/spring/
 !apps/spring/Dockerfile.jvm
 !apps/spring/Dockerfile.native
+!apps/spring/Dockerfile.native.arm64
 !apps/go/
 !apps/go/Dockerfile
 !dist/
