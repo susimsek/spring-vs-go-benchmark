@@ -13,6 +13,12 @@
 !dist/linux/spring-native/todo-api
 !dist/linux/go/
 !dist/linux/go/todo-api
+!dist/linux/k6/
+!dist/linux/k6/k6
+!dist/linux/k6/home/
+!dist/linux/k6/home/**
+!dist/linux/k6/tmp/
+!dist/linux/k6/tmp/**
 !dist/linux/healthcheck
 !dist/linux/tmp/
 !dist/linux/certs/

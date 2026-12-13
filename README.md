@@ -21,7 +21,7 @@ The CI builds all four Linux/amd64 images in parallel. Pull requests build witho
 - `docker.io/<username>/spring-vs-go-benchmark:go`
 - `docker.io/<username>/spring-vs-go-benchmark:k6`
 
-The Native container uses a statically linked musl executable, a CA certificate bundle, and the health probe in a scratch image. Linux Native container artifacts must be built with the `native` and `native-static` Maven profiles and staged under `dist/linux/`; host benchmark builds remain unchanged.
+The Native container uses a statically linked musl executable, a CA certificate bundle, and the health probe in a scratch image. The Go container is a statically linked scratch image with CA certificates for TLS connections. The k6 container copies the official statically linked k6 2.4.0 binary into scratch and includes CA certificates plus a writable default summary directory. CI smoke tests execute the static k6 binary and verify it can write a summary. For a custom `RUN_ID` in the k6 container, mount or create the matching writable `results/<RUN_ID>` directory. Linux Native container artifacts are built with the `native` and `native-static` Maven profiles and staged under `dist/linux/`; host benchmark builds remain unchanged.
 
 Each image also receives a candidate-specific commit tag, such as `spring-jvm-<commit-sha>`. Configure the repository Actions variable `DOCKERHUB_USERNAME` and secret `DOCKERHUB_TOKEN` with a Docker Hub access token that can push images. The workflow follows the Docker Hub variable/secret pattern used by [Kitezh](https://github.com/susimsek/kitezh).
 

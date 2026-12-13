@@ -32,8 +32,9 @@ jobs:
         run: go test ./...
       - name: Build Linux artifacts
         run: |
-          mkdir -p dist/linux/go
+          mkdir -p dist/linux/go dist/linux/certs
           (cd apps/go && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -pgo=auto -trimpath -ldflags='-s -w' -o ../../dist/linux/go/todo-api ./cmd/todo-api)
+          cp /etc/ssl/certs/ca-certificates.crt dist/linux/certs/ca-certificates.crt
           TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
       - name: Smoke test Go container
         run: |
@@ -161,6 +162,29 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
+      - name: Stage k6 runtime artifacts
+        run: |
+          set -euo pipefail
+          image=grafana/k6:2.4.0
+          container="$(docker create "$image")"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          mkdir -p dist/linux/k6/home/k6/results/manual-run dist/linux/k6/tmp dist/linux/certs
+          docker cp "$container:/usr/bin/k6" dist/linux/k6/k6
+          docker rm "$container" >/dev/null
+          trap - EXIT
+          chmod 0555 dist/linux/k6/k6
+          file dist/linux/k6/k6
+          if ldd dist/linux/k6/k6 2>&1 | grep -q 'not a dynamic executable'; then :; else exit 1; fi
+          cp /etc/ssl/certs/ca-certificates.crt dist/linux/certs/ca-certificates.crt
+          chown -R 12345:12345 dist/linux/k6/home dist/linux/k6/tmp
+          chmod 1777 dist/linux/k6/tmp
+      - name: Smoke test k6 scratch image
+        run: |
+          docker build -f load/k6/Dockerfile -t k6-smoke .
+          docker run --rm --entrypoint /usr/local/bin/k6 k6-smoke version
+          printf '%s\\n' 'export default function () {}' 'export function handleSummary () { return { "results/manual-run/smoke.txt": "ok" }; }' > "$RUNNER_TEMP/k6-smoke.js"
+          docker run --rm --entrypoint /usr/local/bin/k6 --volume "$RUNNER_TEMP/k6-smoke.js:/tmp/k6-smoke.js:ro" k6-smoke run --vus 1 --iterations 1 /tmp/k6-smoke.js
+          docker image inspect k6-smoke --format 'Image size: {{.Size}} bytes'
       - name: Log in to Docker Hub
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
