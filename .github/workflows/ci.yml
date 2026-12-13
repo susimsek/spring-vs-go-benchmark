@@ -182,7 +182,7 @@ jobs:
         run: |
           docker build -f load/k6/Dockerfile -t k6-smoke .
           docker run --rm --entrypoint /usr/local/bin/k6 k6-smoke version
-          printf '%s\\n' 'export default function () {}' 'export function handleSummary () { return { "results/manual-run/smoke.txt": "ok" }; }' > "$RUNNER_TEMP/k6-smoke.js"
+          printf '%s\n' 'export default function () {}' 'export function handleSummary () { return { "results/manual-run/smoke.txt": "ok" }; }' > "$RUNNER_TEMP/k6-smoke.js"
           docker run --rm --entrypoint /usr/local/bin/k6 --volume "$RUNNER_TEMP/k6-smoke.js:/tmp/k6-smoke.js:ro" k6-smoke run --vus 1 --iterations 1 /tmp/k6-smoke.js
           docker image inspect k6-smoke --format 'Image size: {{.Size}} bytes'
       - name: Log in to Docker Hub
