@@ -14,6 +14,9 @@
 !dist/linux/go/
 !dist/linux/go/todo-api
 !dist/linux/healthcheck
+!dist/linux/tmp/
+!dist/linux/certs/
+!dist/linux/certs/ca-certificates.crt
 !load/
 !load/k6/
 !load/k6/Dockerfile
