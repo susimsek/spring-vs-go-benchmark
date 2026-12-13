@@ -158,7 +158,8 @@ jobs:
           install -m 0755 apps/spring/target/native-executable dist/linux/spring-native/todo-api
           file apps/spring/target/native-executable
           if [[ "$NATIVE_ARCHITECTURE" == amd64 ]]; then
-            ldd apps/spring/target/native-executable 2>&1 | grep -q 'not a dynamic executable'
+            native_dependencies="$(ldd apps/spring/target/native-executable 2>&1 || true)"
+    grep -q 'not a dynamic executable' <<< "$native_dependencies"
           else
             ldd apps/spring/target/native-executable | tee "$RUNNER_TEMP/native-dependencies.txt"
             ! grep -q 'not found' "$RUNNER_TEMP/native-dependencies.txt"
