@@ -103,20 +103,24 @@ jobs:
       IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: graalvm/setup-graalvm@v1
         with:
           distribution: graalvm-community
           java-version: '25'
           cache: maven
-          cache-dependency-path: apps/spring/pom.xml
+          native-image-musl: 'true'
       - uses: docker/setup-buildx-action@v3
       - name: Build Spring Native Image
-        run: mvn -B -ntp -f apps/spring/pom.xml -Pnative -DskipTests native:compile
+        run: mvn -B -ntp -f apps/spring/pom.xml -Pnative,native-static -DskipTests native:compile
       - name: Stage runtime artifacts
         run: |
           mkdir -p dist/linux/spring-native
           install -m 0755 apps/spring/target/native-executable dist/linux/spring-native/todo-api
+          file apps/spring/target/native-executable
+          if ldd apps/spring/target/native-executable 2>&1 | grep -q 'not a dynamic executable'; then :; else exit 1; fi
           TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
+          mkdir -p dist/linux/certs
+          cp /etc/ssl/certs/ca-certificates.crt dist/linux/certs/ca-certificates.crt
       - name: Log in to Docker Hub
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0

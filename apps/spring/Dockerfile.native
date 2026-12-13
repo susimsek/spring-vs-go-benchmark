@@ -1,13 +1,7 @@
-ARG NATIVE_RUNTIME_IMAGE=gcr.io/distroless/cc-debian12:nonroot
-
-FROM ${NATIVE_RUNTIME_IMAGE}
-WORKDIR /app
-
-# Native Image compilation happens outside this Dockerfile. Build the Linux
-# executable at the project-root path below.
-COPY --chown=65532:65532 dist/linux/spring-native/todo-api /app/todo-api
-COPY --chown=65532:65532 --chmod=0555 dist/linux/healthcheck /healthcheck
-
+FROM scratch
+COPY --chmod=0555 dist/linux/spring-native/todo-api /app/todo-api
+COPY --chmod=0555 dist/linux/healthcheck /healthcheck
+COPY dist/linux/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/app/todo-api"]
