@@ -172,9 +172,10 @@ jobs:
           docker cp "$container:/usr/bin/k6" dist/linux/k6/k6
           docker rm "$container" >/dev/null
           trap - EXIT
+          strip --strip-all dist/linux/k6/k6
           chmod 0555 dist/linux/k6/k6
           file dist/linux/k6/k6
-          if ldd dist/linux/k6/k6 2>&1 | grep -q 'not a dynamic executable'; then :; else exit 1; fi
+          file dist/linux/k6/k6 | grep -q 'statically linked'
           cp /etc/ssl/certs/ca-certificates.crt dist/linux/certs/ca-certificates.crt
           chown -R 12345:12345 dist/linux/k6/home dist/linux/k6/tmp
           chmod 1777 dist/linux/k6/tmp
