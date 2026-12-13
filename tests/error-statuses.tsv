@@ -1,0 +1,42 @@
+400	BAD_REQUEST	Bad Request	The request could not be understood.
+401	UNAUTHORIZED	Unauthorized	Authentication is required.
+402	PAYMENT_REQUIRED	Payment Required	Payment is required.
+403	FORBIDDEN	Forbidden	You do not have permission to access this resource.
+404	NOT_FOUND	Not Found	The requested resource was not found.
+405	METHOD_NOT_ALLOWED	Method Not Allowed	The HTTP method is not allowed for this resource.
+406	NOT_ACCEPTABLE	Not Acceptable	The requested response media type is not acceptable.
+407	PROXY_AUTHENTICATION_REQUIRED	Proxy Authentication Required	The request could not be completed.
+408	REQUEST_TIMEOUT	Request Timeout	The request timed out.
+409	CONFLICT	Conflict	The request could not be completed.
+410	GONE	Gone	The request could not be completed.
+411	LENGTH_REQUIRED	Length Required	The request could not be completed.
+412	PRECONDITION_FAILED	Precondition Failed	The request could not be completed.
+413	CONTENT_TOO_LARGE	Content Too Large	The request content exceeds the allowed size.
+414	URI_TOO_LONG	URI Too Long	The request could not be completed.
+415	UNSUPPORTED_MEDIA_TYPE	Unsupported Media Type	The request media type is not supported.
+416	REQUESTED_RANGE_NOT_SATISFIABLE	Requested range not satisfiable	The request could not be completed.
+417	EXPECTATION_FAILED	Expectation Failed	The request could not be completed.
+418	I_AM_A_TEAPOT	I'm a teapot	The request could not be completed.
+421	MISDIRECTED_REQUEST	Misdirected Request	The request could not be completed.
+422	VALIDATION_ERROR	Unprocessable Content	One or more fields failed validation.
+423	LOCKED	Locked	The request could not be completed.
+424	FAILED_DEPENDENCY	Failed Dependency	The request could not be completed.
+425	TOO_EARLY	Too Early	The request could not be completed.
+426	UPGRADE_REQUIRED	Upgrade Required	The request could not be completed.
+428	PRECONDITION_REQUIRED	Precondition Required	The request could not be completed.
+429	TOO_MANY_REQUESTS	Too Many Requests	Too many requests were sent.
+431	REQUEST_HEADER_FIELDS_TOO_LARGE	Request Header Fields Too Large	The request could not be completed.
+451	UNAVAILABLE_FOR_LEGAL_REASONS	Unavailable For Legal Reasons	The request could not be completed.
+500	INTERNAL_ERROR	Internal Server Error	The request could not be completed.
+501	NOT_IMPLEMENTED	Not Implemented	The request could not be completed.
+502	BAD_GATEWAY	Bad Gateway	The request could not be completed.
+503	SERVICE_UNAVAILABLE	Service Unavailable	The service is currently unavailable.
+504	GATEWAY_TIMEOUT	Gateway Timeout	The request could not be completed.
+505	HTTP_VERSION_NOT_SUPPORTED	HTTP Version not supported	The request could not be completed.
+506	VARIANT_ALSO_NEGOTIATES	Variant Also Negotiates	The request could not be completed.
+507	INSUFFICIENT_STORAGE	Insufficient Storage	The request could not be completed.
+508	LOOP_DETECTED	Loop Detected	The request could not be completed.
+509	BANDWIDTH_LIMIT_EXCEEDED	Bandwidth Limit Exceeded	The request could not be completed.
+510	NOT_EXTENDED	Not Extended	The request could not be completed.
+511	NETWORK_AUTHENTICATION_REQUIRED	Network Authentication Required	The request could not be completed.
+499	HTTP_499	HTTP Error	The request could not be completed.
