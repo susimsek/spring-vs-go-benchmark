@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go Fiber tests and image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: apps/go/go.sum
+      - uses: docker/setup-buildx-action@v3
+      - name: Test Go application
+        working-directory: apps/go
+        run: go test ./...
+      - name: Build Linux artifacts
+        run: |
+          mkdir -p dist/linux/go
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -pgo=auto -trimpath -ldflags='-s -w' -o dist/linux/go/todo-api ./apps/go/cmd/todo-api
+          TARGETARCH=amd64 ./scripts/build-container-healthcheck.sh
+      - name: Build Go image
+        run: docker build --platform linux/amd64 -f apps/go/Dockerfile -t todo-api:go .
+
+  spring-jvm:
+    name: Spring Boot JVM tests and image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: graalvm-community
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: apps/spring/pom.xml
+      - uses: docker/setup-buildx-action@v3
+      - name: Test and package Spring Boot
+        run: mvn -B -ntp -f apps/spring/pom.xml clean package
+      - name: Stage runtime artifacts
+        run: |
+          mkdir -p dist/linux/spring-jvm
+          cp apps/spring/target/todo-api.jar dist/linux/spring-jvm/app.jar
+          TARGETARCH=amd64 ./scripts/build-container-healthcheck.sh
+      - name: Build Spring Boot JVM image
+        run: docker build --platform linux/amd64 -f apps/spring/Dockerfile.jvm -t todo-api:spring-jvm .
+
+  spring-native:
+    name: Spring Boot Native Image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: graalvm-community
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: apps/spring/pom.xml
+      - uses: docker/setup-buildx-action@v3
+      - name: Build Spring Native Image
+        run: mvn -B -ntp -f apps/spring/pom.xml -Pnative -DskipTests native:compile
+      - name: Stage runtime artifacts
+        run: |
+          mkdir -p dist/linux/spring-native
+          install -m 0755 apps/spring/target/native-executable dist/linux/spring-native/todo-api
+          TARGETARCH=amd64 ./scripts/build-container-healthcheck.sh
+      - name: Build Spring Native image
+        run: docker build --platform linux/amd64 -f apps/spring/Dockerfile.native -t todo-api:spring-native .

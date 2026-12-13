@@ -1,0 +1,15 @@
+.env
+.env.*.local
+results/
+dist/
+**/target/
+**/__pycache__/
+*.py[cod]
+.idea/
+.DS_Store
+metrics-activity.log
+*.pprof
+*.iprof
+*.prof
+*.profraw
+apps/spring/pgo/default.iprof
