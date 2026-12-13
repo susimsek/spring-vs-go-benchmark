@@ -17,7 +17,7 @@ docker run -d --name "$database" --network "$network" \
   -e POSTGRES_DB=todo -e POSTGRES_USER=todo -e POSTGRES_PASSWORD=smoke \
   postgres:19.0-bookworm >/dev/null
 for attempt in {1..60}; do
-  if docker exec "$database" pg_isready -U todo -d todo >/dev/null 2>&1; then break; fi
+  if docker exec "$database" pg_isready -h 127.0.0.1 -U todo -d todo >/dev/null 2>&1; then break; fi
   if [[ "$attempt" == 60 ]]; then docker logs "$database"; exit 1; fi
   sleep 1
 done
