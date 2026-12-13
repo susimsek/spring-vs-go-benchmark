@@ -1,0 +1,43 @@
+receivers:
+  hostmetrics:
+    collection_interval: 5s
+    scrapers:
+      process:
+        include:
+          match_type: strict
+          names: ["${env:TODO_PROCESS_NAME}"]
+        mute_process_name_error: true
+        mute_process_exe_error: true
+        mute_process_io_error: true
+        resource_attributes:
+          process.command:
+            enabled: false
+          process.command_line:
+            enabled: false
+          process.executable.path:
+            enabled: false
+          process.owner:
+            enabled: false
+processors:
+  filter:
+    error_mode: propagate
+    metric_conditions:
+      - resource.attributes["process.pid"] != ${env:TODO_PROCESS_PID}
+      - metric.name != "process.cpu.time" and metric.name != "process.memory.usage"
+  resource:
+    attributes:
+      - key: service.name
+        value: ${env:TODO_METRIC_SERVICE}
+        action: upsert
+exporters:
+  otlphttp:
+    endpoint: ${env:OTEL_EXPORTER_OTLP_ENDPOINT}
+service:
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    metrics:
+      receivers: [hostmetrics]
+      processors: [filter, resource]
+      exporters: [otlphttp]
