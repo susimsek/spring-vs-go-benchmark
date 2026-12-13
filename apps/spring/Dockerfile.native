@@ -1,6 +1,7 @@
 FROM scratch
 COPY --chmod=0555 dist/linux/spring-native/todo-api /app/todo-api
 COPY --chmod=0555 dist/linux/healthcheck /healthcheck
+COPY --chown=65532:65532 dist/linux/tmp /tmp
 COPY dist/linux/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 USER 65532:65532
 EXPOSE 8080

@@ -35,6 +35,10 @@ jobs:
           mkdir -p dist/linux/go
           (cd apps/go && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -pgo=auto -trimpath -ldflags='-s -w' -o ../../dist/linux/go/todo-api ./cmd/todo-api)
           TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
+      - name: Smoke test Go container
+        run: |
+          docker build -f apps/go/Dockerfile -t todo-smoke .
+          bash scripts/smoke-container.sh todo-smoke /readyz go
       - name: Log in to Docker Hub
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
@@ -76,6 +80,10 @@ jobs:
           mkdir -p dist/linux/spring-jvm
           cp apps/spring/target/todo-api.jar dist/linux/spring-jvm/app.jar
           TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
+      - name: Smoke test Spring JVM container
+        run: |
+          docker build -f apps/spring/Dockerfile.jvm -t todo-smoke .
+          bash scripts/smoke-container.sh todo-smoke /actuator/health/readiness spring
       - name: Log in to Docker Hub
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
@@ -119,8 +127,12 @@ jobs:
           file apps/spring/target/native-executable
           if ldd apps/spring/target/native-executable 2>&1 | grep -q 'not a dynamic executable'; then :; else exit 1; fi
           TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
-          mkdir -p dist/linux/certs
+          mkdir -p dist/linux/certs dist/linux/tmp
           cp /etc/ssl/certs/ca-certificates.crt dist/linux/certs/ca-certificates.crt
+      - name: Smoke test Spring Native container
+        run: |
+          docker build -f apps/spring/Dockerfile.native -t todo-smoke .
+          bash scripts/smoke-container.sh todo-smoke /actuator/health/readiness spring
       - name: Log in to Docker Hub
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
