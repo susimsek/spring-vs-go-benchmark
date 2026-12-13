@@ -1,0 +1,4 @@
+todo:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:todo-benchmark-local-secret-change-me-32-bytes-min}

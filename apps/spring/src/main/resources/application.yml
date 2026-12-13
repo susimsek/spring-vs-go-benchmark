@@ -1,0 +1,78 @@
+todo:
+  cache:
+    ttl-seconds: ${CACHE_TTL_SECONDS:3600}
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      issuer: ${JWT_ISSUER:todo-runtime-benchmark}
+      ttl-seconds: ${JWT_TTL_SECONDS:1800}
+      refresh-ttl-seconds: ${REFRESH_TOKEN_TTL_SECONDS:604800}
+      cleanup-interval-seconds: ${REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS:3600}
+
+spring:
+  threads:
+    virtual:
+      enabled: true
+  main:
+    keep-alive: true
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+  messages:
+    basename: i18n/messages
+    fallback-to-system-locale: false
+  application:
+    name: todo-api
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.id.optimizer.pooled.preferred: pooled-lo
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/todo_benchmark}
+    username: ${DATABASE_USER:benchmark}
+    password: ${DATABASE_PASSWORD:benchmark-only}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_CONNS:32}
+      minimum-idle: ${DB_POOL_MIN_CONNS:4}
+      connection-timeout: 2000
+      validation-timeout: 1000
+  jackson:
+    default-property-inclusion: non_null
+    mapper:
+      allow-coercion-of-scalars: false
+    deserialization:
+      fail-on-unknown-properties: true
+
+server:
+  port: ${PORT:8080}
+
+management:
+  opentelemetry:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://127.0.0.1:4318}
+    resource-attributes:
+      service.name: ${OTEL_SERVICE_NAME:todo-api-spring}
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACES_SAMPLER_ARG:1.0}
+  otlp:
+    metrics:
+      export:
+        step: ${OTEL_METRIC_EXPORT_INTERVAL:5000ms}
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+logging:
+  level:
+    root: WARN
