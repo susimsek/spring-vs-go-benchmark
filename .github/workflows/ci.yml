@@ -30,8 +30,8 @@ jobs:
       - name: Build Linux artifacts
         run: |
           mkdir -p dist/linux/go
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -pgo=auto -trimpath -ldflags='-s -w' -o dist/linux/go/todo-api ./apps/go/cmd/todo-api
-          TARGETARCH=amd64 ./scripts/build-container-healthcheck.sh
+          (cd apps/go && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -pgo=auto -trimpath -ldflags='-s -w' -o ../../dist/linux/go/todo-api ./cmd/todo-api)
+          TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
       - name: Build Go image
         run: docker build --platform linux/amd64 -f apps/go/Dockerfile -t todo-api:go .
 
@@ -53,7 +53,7 @@ jobs:
         run: |
           mkdir -p dist/linux/spring-jvm
           cp apps/spring/target/todo-api.jar dist/linux/spring-jvm/app.jar
-          TARGETARCH=amd64 ./scripts/build-container-healthcheck.sh
+          TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
       - name: Build Spring Boot JVM image
         run: docker build --platform linux/amd64 -f apps/spring/Dockerfile.jvm -t todo-api:spring-jvm .
 
@@ -75,6 +75,6 @@ jobs:
         run: |
           mkdir -p dist/linux/spring-native
           install -m 0755 apps/spring/target/native-executable dist/linux/spring-native/todo-api
-          TARGETARCH=amd64 ./scripts/build-container-healthcheck.sh
+          TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
       - name: Build Spring Native image
         run: docker build --platform linux/amd64 -f apps/spring/Dockerfile.native -t todo-api:spring-native .
