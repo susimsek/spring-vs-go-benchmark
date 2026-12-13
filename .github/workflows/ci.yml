@@ -18,7 +18,7 @@ jobs:
     name: Go Fiber tests and image
     runs-on: ubuntu-22.04
     env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
     steps:
       - uses: actions/checkout@v7
@@ -65,7 +65,7 @@ jobs:
     name: Spring Boot JVM tests and image
     runs-on: ubuntu-22.04
     env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
     steps:
       - uses: actions/checkout@v7
@@ -113,7 +113,7 @@ jobs:
     name: Spring Boot Native Image
     runs-on: ubuntu-22.04
     env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
     steps:
       - uses: actions/checkout@v7
@@ -161,7 +161,7 @@ jobs:
     name: k6 load test image
     runs-on: ubuntu-22.04
     env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
     steps:
       - uses: actions/checkout@v7
