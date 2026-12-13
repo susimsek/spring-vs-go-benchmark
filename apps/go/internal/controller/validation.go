@@ -1,0 +1,148 @@
+package controller
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/validation"
+	"github.com/susimsek/todo-api/internal/dto"
+	"github.com/susimsek/todo-api/internal/message"
+)
+
+func validationViolations(errs []error) []dto.APIViolation {
+	var unexpected *dto.APIViolation
+	violations := make([]dto.APIViolation, 0, len(errs))
+	for _, err := range errs {
+		var detailer huma.ErrorDetailer
+		if !errors.As(err, &detailer) {
+			continue
+		}
+		detail := detailer.ErrorDetail()
+		if detail == nil {
+			continue
+		}
+		field := validationField(detail.Location)
+		// Wrong JSON types take priority over other validation errors.
+		if invalidBodyType(detail) {
+			return []dto.APIViolation{invalidViolation(field, "validation.invalid")}
+		}
+		if detail.Message == validation.MsgUnexpectedProperty {
+			if unexpected == nil {
+				if field == "body" || field == "" {
+					field = "request"
+				}
+				violation := invalidViolation(field, "validation.unknownField")
+				unexpected = &violation
+			}
+			continue
+		}
+		missingField := ""
+		if field == "body" {
+			missingField = requiredBodyField(detail.Message)
+			field = missingField
+			if field == "" {
+				field = "request"
+			}
+		}
+		code := violationCode(field, missingField, detail)
+		key := validationMessageKey(field, detail.Message)
+		if field == "completed" && code == dto.ViolationCodeRequired {
+			key = "validation.required"
+		}
+		violations = append(violations, dto.APIViolation{
+			Field:      field,
+			Code:       code,
+			Message:    message.Text(key),
+			MessageKey: key,
+		})
+	}
+	if unexpected != nil {
+		return []dto.APIViolation{*unexpected}
+	}
+	return violations
+}
+
+func invalidViolation(field, key string) dto.APIViolation {
+	return dto.APIViolation{
+		Field: field, Code: dto.ViolationCodeInvalidValue,
+		Message: message.Text(key), MessageKey: key,
+	}
+}
+
+func invalidBodyType(detail *huma.ErrorDetail) bool {
+	if detail.Value == nil || !strings.HasPrefix(detail.Location, "body.") {
+		return false
+	}
+	switch detail.Message {
+	case validation.MsgExpectedBoolean, validation.MsgExpectedString,
+		validation.MsgExpectedNumber, validation.MsgExpectedInteger,
+		validation.MsgExpectedObject, validation.MsgExpectedArray:
+		return true
+	default:
+		return false
+	}
+}
+
+func validationMessageKey(field, detail string) string {
+	if strings.HasPrefix(detail, "validation.") {
+		return detail
+	}
+	if field == "request" {
+		return "validation.invalid"
+	}
+	if detail == fmt.Sprintf(validation.MsgExpectedMaxLength, 64) {
+		return "validation.maxLength64"
+	}
+	return dto.ValidationMessageKey(field)
+}
+
+func violationCode(field, missingField string, detail *huma.ErrorDetail) dto.ViolationCode {
+	missingCompleted := missingField == field && missingField != ""
+	nullCompleted := detail.Location == "body.completed" && detail.Value == nil && detail.Message == validation.MsgExpectedBoolean
+	if field == "completed" && (missingCompleted || nullCompleted) {
+		return dto.ViolationCodeRequired
+	}
+	if field != "username" && field != "password" && field != "title" {
+		return dto.ViolationCodeInvalidValue
+	}
+	nullString := detail.Value == nil && detail.Message == validation.MsgExpectedString
+	if field == "password" && (missingField != "" || nullString || detail.Message == fmt.Sprintf(validation.MsgExpectedMinLength, 1)) {
+		return dto.ViolationCodeEmpty
+	}
+	if missingField != "" || nullString {
+		return dto.ViolationCodeRequired
+	}
+	patternPrefix, _, _ := strings.Cut(validation.MsgExpectedMatchPattern, "%s")
+	if field != "password" && strings.HasPrefix(detail.Message, patternPrefix) {
+		return dto.ViolationCodeRequired
+	}
+	return dto.ViolationCodeInvalidValue
+}
+
+func requiredBodyField(message string) string {
+	// Huma attaches required-property errors to body and embeds the property name
+	// in its message, so recover that name only for this validation failure.
+	prefix, suffix, ok := strings.Cut(validation.MsgExpectedRequiredProperty, "%s")
+	if !ok {
+		return ""
+	}
+	field, ok := strings.CutPrefix(message, prefix)
+	if !ok {
+		return ""
+	}
+	field, ok = strings.CutSuffix(field, suffix)
+	if !ok {
+		return ""
+	}
+	return field
+}
+
+func validationField(location string) string {
+	return strings.TrimPrefix(
+		strings.TrimPrefix(
+			strings.TrimPrefix(location, "body."),
+			"query."),
+		"path.")
+}
