@@ -17,6 +17,9 @@ jobs:
   go:
     name: Go Fiber tests and image
     runs-on: ubuntu-22.04
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+      IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v6
@@ -32,12 +35,38 @@ jobs:
           mkdir -p dist/linux/go
           (cd apps/go && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -pgo=auto -trimpath -ldflags='-s -w' -o ../../dist/linux/go/todo-api ./cmd/todo-api)
           TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
-      - name: Build Go image
-        run: docker build --platform linux/amd64 -f apps/go/Dockerfile -t todo-api:go .
+      - name: Verify Docker Hub credentials
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "${DOCKERHUB_USERNAME}" || { echo "Set the DOCKERHUB_USERNAME repository variable." >&2; exit 1; }
+          test -n "${DOCKERHUB_TOKEN}" || { echo "Set the DOCKERHUB_TOKEN repository secret." >&2; exit 1; }
+      - name: Log in to Docker Hub
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and publish Go image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/go/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE_REPOSITORY }}:go
+            ${{ env.IMAGE_REPOSITORY }}:go-${{ github.sha }}
+          cache-from: type=gha,scope=go
+          cache-to: type=gha,scope=go,mode=max
 
   spring-jvm:
     name: Spring Boot JVM tests and image
     runs-on: ubuntu-22.04
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+      IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -54,12 +83,38 @@ jobs:
           mkdir -p dist/linux/spring-jvm
           cp apps/spring/target/todo-api.jar dist/linux/spring-jvm/app.jar
           TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
-      - name: Build Spring Boot JVM image
-        run: docker build --platform linux/amd64 -f apps/spring/Dockerfile.jvm -t todo-api:spring-jvm .
+      - name: Verify Docker Hub credentials
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "${DOCKERHUB_USERNAME}" || { echo "Set the DOCKERHUB_USERNAME repository variable." >&2; exit 1; }
+          test -n "${DOCKERHUB_TOKEN}" || { echo "Set the DOCKERHUB_TOKEN repository secret." >&2; exit 1; }
+      - name: Log in to Docker Hub
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and publish Spring JVM image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/spring/Dockerfile.jvm
+          platforms: linux/amd64
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE_REPOSITORY }}:spring-jvm
+            ${{ env.IMAGE_REPOSITORY }}:spring-jvm-${{ github.sha }}
+          cache-from: type=gha,scope=spring-jvm
+          cache-to: type=gha,scope=spring-jvm,mode=max
 
   spring-native:
     name: Spring Boot Native Image
     runs-on: ubuntu-22.04
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+      IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -76,5 +131,63 @@ jobs:
           mkdir -p dist/linux/spring-native
           install -m 0755 apps/spring/target/native-executable dist/linux/spring-native/todo-api
           TARGETARCH=amd64 bash ./scripts/build-container-healthcheck.sh
-      - name: Build Spring Native image
-        run: docker build --platform linux/amd64 -f apps/spring/Dockerfile.native -t todo-api:spring-native .
+      - name: Verify Docker Hub credentials
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "${DOCKERHUB_USERNAME}" || { echo "Set the DOCKERHUB_USERNAME repository variable." >&2; exit 1; }
+          test -n "${DOCKERHUB_TOKEN}" || { echo "Set the DOCKERHUB_TOKEN repository secret." >&2; exit 1; }
+      - name: Log in to Docker Hub
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and publish Spring Native image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/spring/Dockerfile.native
+          platforms: linux/amd64
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE_REPOSITORY }}:spring-native
+            ${{ env.IMAGE_REPOSITORY }}:spring-native-${{ github.sha }}
+          cache-from: type=gha,scope=spring-native
+          cache-to: type=gha,scope=spring-native,mode=max
+
+  k6:
+    name: k6 load test image
+    runs-on: ubuntu-22.04
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+      IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Verify Docker Hub credentials
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "${DOCKERHUB_USERNAME}" || { echo "Set the DOCKERHUB_USERNAME repository variable." >&2; exit 1; }
+          test -n "${DOCKERHUB_TOKEN}" || { echo "Set the DOCKERHUB_TOKEN repository secret." >&2; exit 1; }
+      - name: Log in to Docker Hub
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and publish k6 image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: load/k6/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE_REPOSITORY }}:k6
+            ${{ env.IMAGE_REPOSITORY }}:k6-${{ github.sha }}
+          cache-from: type=gha,scope=k6
+          cache-to: type=gha,scope=k6,mode=max

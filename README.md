@@ -12,6 +12,17 @@ The benchmark measures the full service path: BCrypt login, JWT-protected CRUD, 
 
 Both applications use layered packages and share the PostgreSQL schema.
 
+## Container images
+
+The CI builds all four Linux/amd64 images in parallel. Pull requests build without publishing; pushes to `main` and manual runs on `main` publish to Docker Hub:
+
+- `docker.io/<username>/spring-vs-go-benchmark:spring-jvm`
+- `docker.io/<username>/spring-vs-go-benchmark:spring-native`
+- `docker.io/<username>/spring-vs-go-benchmark:go`
+- `docker.io/<username>/spring-vs-go-benchmark:k6`
+
+Each image also receives a candidate-specific commit tag, such as `spring-jvm-<commit-sha>`. Configure the repository Actions variable `DOCKERHUB_USERNAME` and secret `DOCKERHUB_TOKEN` with a Docker Hub access token that can push images. The workflow follows the Docker Hub variable/secret pattern used by [Kitezh](https://github.com/susimsek/kitezh).
+
 ## Local run
 
 The current measurement phase runs natively on the Mac. It needs SDKMAN GraalVM Community 25.6.5.1 (`sdk env` reads the project `.sdkmanrc`), Go 1.27.5, k6 2.4.0, and the existing Homebrew PostgreSQL 19 installation. The runner starts that PostgreSQL service if it is stopped, uses the same existing benchmark database, and resets/reseeds it before each candidate. It does not create or delete a cluster and does not require Docker or Podman.
