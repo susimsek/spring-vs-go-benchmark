@@ -38,5 +38,7 @@ for attempt in {1..120}; do
   if [[ "$(docker inspect -f '{{.State.Running}}' "$application")" != true ]]; then break; fi
   sleep 1
 done
-docker logs "$application"
+docker logs "$application" || true
+docker inspect "$database" --format 'PostgreSQL state: {{.State.Status}} exit={{.State.ExitCode}}' || true
+docker logs "$database" || true
 exit 1
