@@ -177,7 +177,6 @@ jobs:
           file dist/linux/k6/k6
           file dist/linux/k6/k6 | grep -q 'statically linked'
           cp /etc/ssl/certs/ca-certificates.crt dist/linux/certs/ca-certificates.crt
-          chown -R 12345:12345 dist/linux/k6/home dist/linux/k6/tmp
           chmod 1777 dist/linux/k6/tmp
       - name: Smoke test k6 scratch image
         run: |
