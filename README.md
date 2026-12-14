@@ -18,11 +18,12 @@ Both applications use layered packages and share the PostgreSQL schema.
 
 1. [Local Run](#local-run)
 2. [Workload and Interpretation](#workload-and-interpretation)
-3. [Shared API and Operations](#shared-api-and-operations)
-4. [Test Environment](#test-environment)
+3. [Application Standards](#application-standards)
+4. [Shared API and Operations](#shared-api-and-operations)
+5. [Test Environment](#test-environment)
    - [Application Technologies](#application-technologies)
-5. [Results](#results)
-6. [API Results](#api-results)
+6. [Results](#results)
+7. [API Results](#api-results)
 
 ## Local run
 
@@ -48,6 +49,25 @@ k6 uses a constant arrival rate to start journeys covering login, token refresh,
 Spring uses virtual threads and Caffeine; Go uses goroutines and Ristretto. Both cache Todo reads and user lookups with a configurable one-hour default TTL. Caches are process-local, so external database changes may remain invisible until expiry. Password verification runs on every login.
 
 See the [k6 workload notes](load/k6/README.md), [observability setup](infra/observability/README.md), and [benchmark report](docs/benchmark-results.md) for scenario and measurement details.
+
+## Application standards
+
+The Spring Boot and Go implementations share these conventions:
+
+| Area | Convention |
+|---|---|
+| API documentation | OpenAPI |
+| Authentication | JWT |
+| Authorization | Role-based access control (RBAC) |
+| Password hashing | BCrypt (cost 10) |
+| Database | PostgreSQL |
+| Cache | In-memory |
+| Error handling | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details |
+| Input validation | 400 malformed input; 422 invalid fields |
+| Internationalization | `Accept-Language`: English and Turkish |
+| JSON | `camelCase`; optional null fields omitted |
+| Date and time | UTC, [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) |
+| Pagination | Zero-based: page 0–999, size 1–100 (default 20) |
 
 ## Shared API and operations
 
