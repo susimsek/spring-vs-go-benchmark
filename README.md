@@ -20,6 +20,10 @@ The benchmark measures the full service path: BCrypt login, JWT-protected CRUD, 
 
 Both applications use layered packages and share the PostgreSQL schema.
 
+![Overview of the benchmark candidates, PostgreSQL and observability](img/ovr.png)
+
+Each candidate runs separately during measurement.
+
 ## Table of Contents
 
 1. [Local Run](#local-run)
