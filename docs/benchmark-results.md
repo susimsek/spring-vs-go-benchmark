@@ -23,11 +23,11 @@ RPS is the achieved HTTP request rate. Latency values are medians of the corresp
 | Average CPU use (cores) | 5.91 | 5.64 | 3.89 |
 | Average memory use (MiB) | 590.2 | 270.8 | 62.4 |
 | Startup time (ms) | 3,279 | 283 | 23 |
-| Docker image download size, Linux/amd64 (MiB) | 135.0 | 77.0 | 13.8 |
+| Docker image size (MiB) | 135.0 | 77.0 | 13.8 |
 
 CPU and RSS were sampled from application processes approximately every two seconds; 100% CPU is roughly one fully utilized core. Resource values compare the per-run mean usage. Startup time is the average of ten `application.ready.time` samples per candidate from Grafana, measured separately from the load test. Spring and Go use different lifecycle boundaries; Go measures from application initialization to its listener starting. [Startup samples](../results/startup-20261212T200106Z/grafana-startup-metrics.json).
 
-Docker Hub sizes were checked on December 14, 2026, for the published `spring-jvm`, `spring-native`, and `go` tags. These images were not used in the local benchmark; unpacked disk usage can differ and tags can change.
+Compressed Linux/amd64 Docker Hub download sizes were checked on December 14, 2026, for the published `spring-jvm`, `spring-native`, and `go` tags. These images were not used in the local benchmark; unpacked disk usage can differ and tags can change.
 
 ## Test environment
 

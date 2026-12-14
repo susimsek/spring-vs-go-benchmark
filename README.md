@@ -95,9 +95,9 @@ This comparison used a target load of 60 user journeys/s. Each journey contains 
 | Average CPU use (cores) | 5.91 | 5.64 | 3.89 |
 | Average memory use (MiB) | 590.2 | 270.8 | 62.4 |
 | Startup time (ms) | 3,279 | 283 | 23 |
-| Docker image download size, Linux/amd64 (MiB) | 135.0 | 77.0 | 13.8 |
+| Docker image size (MiB) | 135.0 | 77.0 | 13.8 |
 
-Startup times were measured separately from the load test; Spring and Go use different lifecycle boundaries. Image sizes are compressed Docker Hub download sizes checked on December 14, 2026; the local benchmark did not use these images. The results describe this workload and do not establish maximum capacity.
+Startup times were measured separately from the load test; Spring and Go use different lifecycle boundaries. Image sizes are compressed Linux/amd64 Docker Hub download sizes checked on December 14, 2026; the local benchmark did not use these images. The results describe this workload and do not establish maximum capacity.
 
 ## API results
 
