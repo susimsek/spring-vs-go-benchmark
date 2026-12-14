@@ -8,13 +8,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-19-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![k6](https://img.shields.io/badge/k6-2.4.0-7D64FF?logo=k6&logoColor=white)](https://grafana.com/oss/k6/)
 
-This project compares one PostgreSQL-backed ToDo API in three production-style variants:
-
-| Candidate | Runtime | Data access |
-| --- | --- | --- |
-| `spring-jvm` | Spring Boot 4.2.0 on Java 25 | Spring Data JPA / Hibernate 7.4.15.Final (Boot-managed) |
-| `spring-native` | The same Spring source compiled to a GraalVM Native Image | Spring Data JPA / Hibernate 7.4.15.Final (Boot-managed) |
-| `go` | Go 1.27.5 with Fiber v3.7.0 | GORM 1.31.2 |
+This project compares a PostgreSQL-backed Todo API implemented with Spring Boot JVM, Spring Boot Native, and Go Fiber.
 
 The benchmark measures the full service path: BCrypt login, JWT-protected CRUD, ORM access, PostgreSQL, and JSON serialization. It compares the selected framework stacks under one workload; it is not a language-only microbenchmark.
 
