@@ -86,7 +86,7 @@ The Spring Boot and Go implementations share these conventions:
 
 ## Helm
 
-The [Helm chart](helm/spring-vs-go-benchmark/README.md) deploys one selected candidate to Kubernetes and supports an optional k6 Job. PostgreSQL, the database schema, credentials, and the OTLP collector are configured separately.
+The [Helm charts](helm/README.md) deploy Spring Boot JVM, Spring Boot Native, and Go Fiber independently and support optional k6 Jobs. PostgreSQL, the database schema, credentials, and the OTLP collector are configured separately.
 
 ## Test environment
 

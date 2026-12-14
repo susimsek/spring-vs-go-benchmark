@@ -1,5 +1,3 @@
-# Select spring-jvm, spring-native, or go. Deploy candidates separately.
-candidate: spring-jvm
 replicaCount: 1
 terminationGracePeriodSeconds: 30
 revisionHistoryLimit: 10
@@ -11,7 +9,7 @@ updateStrategy:
 image:
   repository: docker.io/suayb/spring-vs-go-benchmark
   pullPolicy: Always
-  tag: "" # Defaults to candidate.
+  tag: spring-native
 imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
@@ -36,9 +34,8 @@ databasePool:
 otlp:
   endpoint: http://otel-lgtm:4318
 probes:
-  # Empty paths select the candidate's framework defaults.
-  livenessPath: ""
-  readinessPath: ""
+  livenessPath: /actuator/health/liveness
+  readinessPath: /actuator/health/readiness
   startup:
     periodSeconds: 5
     failureThreshold: 60

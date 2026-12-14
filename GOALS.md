@@ -41,5 +41,5 @@ The primary comparison is the highest tested journey rate each candidate sustain
 ## Status
 
 - The historical three-candidate comparison is documented in [benchmark results](docs/benchmark-results.md); raw run data remains local under `results/`.
-- The repository provides Compose and Helm deployment configurations and a CI workflow for multi-architecture images. See the [Helm chart guide](helm/spring-vs-go-benchmark/README.md) and [observability guide](infra/observability/README.md).
+- The repository provides Compose and Helm deployment configurations and a CI workflow for multi-architecture images. See the [Helm charts guide](helm/README.md) and [observability guide](infra/observability/README.md).
 - Run a new benchmark only when explicitly requested. Preserve local `.env`, benchmark results, and observability data.

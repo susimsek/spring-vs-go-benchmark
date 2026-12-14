@@ -1,7 +1,3 @@
-{{- if not (has .Values.candidate (list "spring-jvm" "spring-native" "go")) }}
-{{- fail "candidate must be spring-jvm, spring-native, or go" }}
-{{- end }}
-{{- $go := eq .Values.candidate "go" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -40,7 +36,7 @@ spec:
       {{- end }}
       containers:
         - name: api
-          image: "{{ .Values.image.repository }}:{{ default .Values.candidate .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           {{- with .Values.securityContext }}
           securityContext:
@@ -56,8 +52,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.existingSecret | quote }}
-                  key: {{ ternary "go-database-url" "spring-database-url" $go }}
-            {{- if not $go }}
+                  key: spring-database-url
             - name: DATABASE_USER
               valueFrom:
                 secretKeyRef:
@@ -68,7 +63,6 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.existingSecret | quote }}
                   key: database-password
-            {{- end }}
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:

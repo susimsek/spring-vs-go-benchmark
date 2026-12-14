@@ -2,10 +2,10 @@
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 {{- define "benchmark.livenessPath" -}}
-{{- default (ternary "/livez" "/actuator/health/liveness" (eq .Values.candidate "go")) .Values.probes.livenessPath -}}
+{{- .Values.probes.livenessPath -}}
 {{- end -}}
 {{- define "benchmark.readinessPath" -}}
-{{- default (ternary "/readyz" "/actuator/health/readiness" (eq .Values.candidate "go")) .Values.probes.readinessPath -}}
+{{- .Values.probes.readinessPath -}}
 {{- end -}}
 {{- define "benchmark.fullname" -}}
 {{- if .Values.fullnameOverride -}}

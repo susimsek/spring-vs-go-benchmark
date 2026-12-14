@@ -1,4 +1,4 @@
-Candidate: {{ .Values.candidate }}
+Candidate: spring-native
 Service: {{ include "benchmark.fullname" . }}:{{ .Values.service.port }}
 
 Port-forward the service:
