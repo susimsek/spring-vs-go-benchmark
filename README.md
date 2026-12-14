@@ -1,7 +1,7 @@
 # Spring vs Go Benchmark
 
 [![CI](https://github.com/susimsek/spring-vs-go-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/susimsek/spring-vs-go-benchmark/actions/workflows/ci.yml)
-[![Grafana](https://img.shields.io/badge/Grafana-Observability-F46800?logo=grafana&logoColor=white)](infra/observability/README.md)
+[![Grafana](https://img.shields.io/badge/Grafana-Observability-F46800?logo=grafana&logoColor=white)](https://grafana.com/)
 [![Java](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![GraalVM](https://img.shields.io/badge/GraalVM-25-FF6600?logo=graalvm)](https://www.graalvm.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot/)
