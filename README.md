@@ -22,19 +22,32 @@ Each candidate runs separately during measurement.
 
 ## Table of Contents
 
-1. [Local Run](#local-run)
-2. [Workload and Interpretation](#workload-and-interpretation)
-3. [Application Standards](#application-standards)
-4. [Shared API and Operations](#shared-api-and-operations)
-5. [Helm](#helm)
-6. [Test Environment](#test-environment)
+1. [Requirements](#requirements)
+2. [Run Locally](#run-locally)
+3. [Workload and Interpretation](#workload-and-interpretation)
+4. [Application Standards](#application-standards)
+5. [Shared API and Operations](#shared-api-and-operations)
+6. [Helm](#helm)
+7. [Test Environment](#test-environment)
    - [Application Technologies](#application-technologies)
-7. [Results](#results)
-8. [API Results](#api-results)
+8. [Results](#results)
+9. [API Results](#api-results)
 
-## Local run
+## Requirements
 
-The native macOS runner requires SDKMAN GraalVM Community 25.6.5.1, Go 1.27.5, k6 2.4.0, and Homebrew PostgreSQL 19. It starts PostgreSQL if needed and resets and reseeds the benchmark database before each candidate.
+For the local macOS benchmark:
+
+- Homebrew and PostgreSQL `19` with an existing benchmark database
+- SDKMAN and GraalVM Community `25.6.5.1` (Java `25`)
+- Maven and Go `1.27.5`
+- k6 `2.4.0`, Python `3`, and `curl`
+- Grafana OTel LGTM _(for local observability)_
+- Docker and Docker Compose _(optional, for container deployment)_
+- Kubernetes `1.24+` and Helm `3` _(optional, for Kubernetes deployment)_
+
+## Run Locally
+
+The native macOS runner starts PostgreSQL if needed and resets and reseeds the benchmark database before each candidate.
 
 Create a local environment file if needed and run the sweep:
 
