@@ -24,6 +24,7 @@
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <springdoc.version>3.2.1</springdoc.version>
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
+        <opentelemetry-instrumentation.version>2.34.0-alpha</opentelemetry-instrumentation.version>
         <spotless-maven-plugin.version>3.9.0</spotless-maven-plugin.version>
         <google-java-format.version>1.35.0</google-java-format.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
@@ -90,7 +91,7 @@
         <dependency>
             <groupId>io.opentelemetry.instrumentation</groupId>
             <artifactId>opentelemetry-logback-appender-1.0</artifactId>
-            <version>2.34.0-alpha</version>
+            <version>${opentelemetry-instrumentation.version}</version>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
