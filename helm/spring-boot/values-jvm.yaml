@@ -1,0 +1,3 @@
+nameOverride: spring-jvm
+image:
+  tag: spring-jvm

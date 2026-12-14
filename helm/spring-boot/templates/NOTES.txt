@@ -1,4 +1,4 @@
-Candidate: spring-native
+Image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
 Service: {{ include "benchmark.fullname" . }}:{{ .Values.service.port }}
 
 Port-forward the service:

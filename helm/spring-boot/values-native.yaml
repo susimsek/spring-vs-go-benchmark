@@ -1,0 +1,3 @@
+nameOverride: spring-native
+image:
+  tag: spring-native

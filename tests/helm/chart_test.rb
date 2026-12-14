@@ -13,26 +13,34 @@ def render(chart, release, *args)
   output.split(/^---\s*$/).map { |document| YAML.safe_load(document) }.compact
 end
 
+candidates = {
+  'spring-jvm' => ['spring-boot', 'spring-jvm', ['-f', File.join(root, 'spring-boot', 'values-jvm.yaml')]],
+  'spring-native' => ['spring-boot', 'spring-native', ['-f', File.join(root, 'spring-boot', 'values-native.yaml')]],
+  'go-fiber' => ['go-fiber', 'go', []]
+}.freeze
+
 names = []
-{ 'spring-jvm' => 'spring-jvm', 'spring-native' => 'spring-native', 'go-fiber' => 'go' }.each do |chart, tag|
-  docs = render(File.join(root, chart), chart)
+candidates.each do |candidate, (chart, tag, values)|
+  docs = render(File.join(root, chart), candidate, *values)
   deploy = docs.find { |item| item['kind'] == 'Deployment' }
   service = docs.find { |item| item['kind'] == 'Service' }
   container = deploy.dig('spec', 'template', 'spec', 'containers').first
   expected = chart == 'go-fiber' ? '/readyz' : '/actuator/health/readiness'
   key = chart == 'go-fiber' ? 'go-database-url' : 'spring-database-url'
-  raise "wrong image for #{chart}" unless container['image'].end_with?(":#{tag}")
-  raise "wrong readiness for #{chart}" unless container.dig('readinessProbe', 'httpGet', 'path') == expected
+  raise "wrong image for #{candidate}" unless container['image'].end_with?(":#{tag}")
+  raise "wrong readiness for #{candidate}" unless container.dig('readinessProbe', 'httpGet', 'path') == expected
   db = container['env'].find { |e| e['name'] == 'DATABASE_URL' }
-  raise "wrong database URL for #{chart}" unless db.dig('valueFrom', 'secretKeyRef', 'key') == key
+  raise "wrong database URL for #{candidate}" unless db.dig('valueFrom', 'secretKeyRef', 'key') == key
   raise 'service selector mismatch' unless service.dig('spec', 'selector') == deploy.dig('spec', 'template', 'metadata', 'labels')
   raise 'k6 must be opt-in' if docs.any? { |item| item['kind'] == 'Job' }
+  raise "changed resource name for #{candidate}" unless deploy.dig('metadata', 'name') == "#{candidate}-#{candidate}"
+  raise "changed selector for #{candidate}" unless deploy.dig('spec', 'selector', 'matchLabels', 'app.kubernetes.io/name') == candidate
   names << deploy.dig('metadata', 'name')
 end
 raise 'deployment names must be distinct' unless names.uniq.size == 3
 
-%w[spring-jvm spring-native go-fiber].each do |chart|
-  docs = render(File.join(root, chart), chart, '--set', 'k6.enabled=true', '--set', 'probes.readinessPath=/custom-ready', '--set', 'ingress.enabled=true', '--set', 'autoscaling.enabled=true')
+candidates.each do |candidate, (chart, _tag, values)|
+  docs = render(File.join(root, chart), candidate, *values, '--set', 'k6.enabled=true', '--set', 'probes.readinessPath=/custom-ready', '--set', 'ingress.enabled=true', '--set', 'autoscaling.enabled=true')
   deploy = docs.find { |item| item['kind'] == 'Deployment' }
   job = docs.find { |item| item['kind'] == 'Job' }
   path = deploy.dig('spec', 'template', 'spec', 'containers', 0, 'readinessProbe', 'httpGet', 'path')

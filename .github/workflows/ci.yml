@@ -25,10 +25,12 @@ jobs:
       - uses: actions/checkout@v7
       - name: Lint and render candidates
         run: |
-          for chart in spring-jvm spring-native go-fiber; do
-            helm lint "helm/$chart"
-            helm template benchmark "helm/$chart" > /dev/null
+          for runtime in jvm native; do
+            helm lint helm/spring-boot -f "helm/spring-boot/values-$runtime.yaml"
+            helm template "spring-$runtime" helm/spring-boot -f "helm/spring-boot/values-$runtime.yaml" > /dev/null
           done
+          helm lint helm/go-fiber
+          helm template go-fiber helm/go-fiber > /dev/null
           helm template benchmark helm/go-fiber --set k6.enabled=true --set ingress.enabled=true --set autoscaling.enabled=true > /dev/null
           ruby tests/helm/chart_test.rb
 

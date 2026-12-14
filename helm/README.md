@@ -1,14 +1,14 @@
 # Helm charts
 
-The three charts deploy independent benchmark services using published multi-architecture images:
+Two charts deploy three independent benchmark services using published multi-architecture images:
 
 | Chart | Image tag | Readiness endpoint |
 |---|---|---|
-| `spring-jvm` | `spring-jvm` | `/actuator/health/readiness` |
-| `spring-native` | `spring-native` | `/actuator/health/readiness` |
+| `spring-boot` with `values-jvm.yaml` | `spring-jvm` | `/actuator/health/readiness` |
+| `spring-boot` with `values-native.yaml` | `spring-native` | `/actuator/health/readiness` |
 | `go-fiber` | `go` | `/readyz` |
 
-Each chart has its own values, Deployment, Service, and optional k6 Job. PostgreSQL and an OTLP/HTTP collector must already be reachable from the cluster. The charts do not create a database or change its data.
+Each release has its own Deployment, Service, and optional k6 Job. PostgreSQL and an OTLP/HTTP collector must already be reachable from the cluster. The charts do not create a database or change its data.
 
 ## Prerequisites
 
@@ -24,8 +24,8 @@ Create the Secret using your preferred secret manager and set `existingSecret` i
 ## Install
 
 ```sh
-helm upgrade --install spring-jvm ./helm/spring-jvm --wait
-helm upgrade --install spring-native ./helm/spring-native --wait
+helm upgrade --install spring-jvm ./helm/spring-boot -f ./helm/spring-boot/values-jvm.yaml --wait
+helm upgrade --install spring-native ./helm/spring-boot -f ./helm/spring-boot/values-native.yaml --wait
 helm upgrade --install go-fiber ./helm/go-fiber --wait
 ```
 
