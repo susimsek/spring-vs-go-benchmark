@@ -14,11 +14,7 @@
 [![Docker Compose](https://img.shields.io/badge/Docker_Compose-Orchestration-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Helm](https://img.shields.io/badge/Helm-Charts-0F1689?logo=helm&logoColor=white)](https://helm.sh/)
 
-This project compares a PostgreSQL-backed Todo API implemented with Spring Boot JVM, Spring Boot Native, and Go Fiber.
-
-The benchmark measures the full service path: BCrypt login, JWT-protected CRUD, ORM access, PostgreSQL, and JSON serialization. It compares the selected framework stacks under one workload; it is not a language-only microbenchmark.
-
-Both applications use layered packages and share the PostgreSQL schema.
+An end-to-end benchmark comparing Spring Boot JVM, Spring Boot Native, and Go Fiber using equivalent PostgreSQL-backed Todo APIs, a shared k6 workload, and OpenTelemetry observability.
 
 ![Overview of the benchmark candidates, PostgreSQL and observability](img/ovr.png)
 
@@ -84,7 +80,7 @@ The Spring Boot and Go implementations share these conventions:
 ## Shared API and operations
 
 - All candidates use the same PostgreSQL schema and seed data. Spring JVM and Native share the same Java source.
-- Springdoc and Huma generate the OpenAPI documentation. API errors support English and Turkish.
+- Springdoc and Huma generate the OpenAPI documentation.
 - Both applications export telemetry over OTLP. The [observability guide](infra/observability/README.md) covers dashboards and the local LGTM setup.
 - Compose pulls published images. After creating `.env`, run `docker compose pull`, then `docker compose --profile spring-jvm up -d` (or select `spring-native` or `go`). Run k6 with `docker compose --profile load run --rm k6`.
 

@@ -40,7 +40,7 @@ For an unprofiled baseline, use `-pgo=off` in the local build command. The optim
 
 ## Linux runtime image and CI packaging
 
-[`Dockerfile`](Dockerfile) is runtime-only: it has no builder stage or Go toolchain and copies a prebuilt executable from `dist/linux/go/todo-api` into a `scratch` image. Linux image packaging is a later CI step. CI must build `dist/linux/go/todo-api` with `GOOS=linux`, `CGO_ENABLED=0`, and a `GOARCH` matching the target Docker platform, then build with the project root as context and `apps/go/Dockerfile` as the Dockerfile. Do not use the macOS executable as the Linux image input.
+[`Dockerfile`](Dockerfile) is runtime-only: it has no builder stage or Go toolchain and copies a prebuilt executable from `dist/linux/go/todo-api` into a `scratch` image. CI builds and publishes multi-architecture images. It builds `dist/linux/go/todo-api` with `GOOS=linux`, `CGO_ENABLED=0`, and a `GOARCH` matching the target Docker platform, then build with the project root as context and `apps/go/Dockerfile` as the Dockerfile. Do not use the macOS executable as the Linux image input.
 
 ## Configuration and service behavior
 

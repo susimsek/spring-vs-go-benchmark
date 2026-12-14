@@ -25,7 +25,7 @@ RPS is the achieved HTTP request rate. Latency values are medians of the corresp
 | Startup time (ms) | 3,279 | 283 | 23 |
 | Docker image size (MiB) | 135.0 | 77.0 | 13.8 |
 
-CPU and RSS were sampled from application processes approximately every two seconds; 100% CPU is roughly one fully utilized core. Resource values compare the per-run mean usage. Startup time is the average of ten `application.ready.time` samples per candidate from Grafana, measured separately from the load test. Spring and Go use different lifecycle boundaries; Go measures from application initialization to its listener starting. [Startup samples](../results/startup-20261212T200106Z/grafana-startup-metrics.json).
+CPU and RSS were sampled from application processes approximately every two seconds; 100% CPU is roughly one fully utilized core. Resource values compare the per-run mean usage. Startup time is the average of ten `application.ready.time` samples per candidate from Grafana, measured separately from the load test. Spring and Go use different lifecycle boundaries; Go measures from application initialization to its listener starting. The local samples are in `results/startup-20261212T200106Z/grafana-startup-metrics.json`.
 
 Compressed Linux/amd64 Docker Hub download sizes were checked on December 14, 2026, for the published `spring-jvm`, `spring-native`, and `go` tags. These images were not used in the local benchmark; unpacked disk usage can differ and tags can change.
 
@@ -59,7 +59,7 @@ Each application ran separately against the same PostgreSQL 19 cluster, schema, 
 
 Before measurement, each candidate received 15 seconds at 20 journeys/s, 15 seconds at 40 journeys/s, and 30 seconds of warm-up at 60 journeys/s. Measurement then held 60 journeys/s for 180 seconds. Each candidate was measured three times, rotating candidate order between rounds: JVM → Native → Go; Native → Go → JVM; Go → JVM → Native. Profiling was disabled. The applications, k6, PostgreSQL, and LGTM ran on the same machine; 60 k6 VUs were preallocated for measured runs. Each run used a separate application process.
 
-Run results and time windows: [Round 1](../results/20261212T180446Z_27396/environment.txt), [Round 2](../results/20261212T181930Z_35785/environment.txt), and [Round 3](../results/20261212T183415Z_44354/environment.txt). The k6 summaries, run manifests, application/k6 resource samples, and PostgreSQL activity samples are in each run directory.
+Run manifests and samples are stored locally under `results/20261212T180446Z_27396/`, `results/20261212T181930Z_35785/`, and `results/20261212T183415Z_44354/`. The `results/` directory is not included in the repository.
 
 ## Acceptance criteria and limitations
 

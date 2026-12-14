@@ -13,7 +13,7 @@ The application keeps singular, layer-oriented packages under `io.github.susimse
 
 ## Versions and sources
 
-`pom.xml` pins Spring Boot 4.2.0 and Java 25. Local builds use SDKMAN GraalVM Community 25.6.5.1 (Java 25.0.5.1) from `.sdkmanrc` and Maven 3.9.12. The deferred JVM container runtime uses Eclipse Temurin 25 JRE. Spring announced Boot 4.2.0 GA on November 19, 2026: [Spring Boot 4.2.0 available now](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/).
+`pom.xml` pins Spring Boot 4.2.0 and Java 25. Local builds use SDKMAN GraalVM Community 25.6.5.1 (Java 25.0.5.1) from `.sdkmanrc` and Maven 3.9.12. The JVM image uses a distroless Java 25 runtime. Spring announced Boot 4.2.0 GA on November 19, 2026: [Spring Boot 4.2.0 available now](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/).
 
 Maven resolves these application dependencies from the Spring Boot 4.2.0 dependency management unless stated otherwise:
 
@@ -30,22 +30,7 @@ Maven resolves these application dependencies from the Spring Boot 4.2.0 depende
 | Project Lombok | 1.18.48 (provided; annotation processor) |
 | MapStruct | 1.6.3 (compile-time mapper generator) |
 
-The Boot BOM manages Hibernate 7.4.15.Final, including the version used by the enhancement plugin. The JVM jar and macOS/arm64 Native Image were previously built with Hibernate 7.4.18.Final; the Native Image has not been rebuilt or verified since switching to the Boot-managed version. A separate Linux/Podman container build previously exceeded the VM's 3.08 GiB memory limit and has not been retried; Linux image startup remains unverified.
-
-Context7 lookups:
-
-- `/hibernate/hibernate-orm`, requested 7.4.18.Final; Context7 served the closest indexed 7.4.13 docs. The [Hibernate persistence documentation](https://github.com/hibernate/hibernate-orm/blob/7.4.13/documentation/src/main/asciidoc/introduction/Entities.adoc) and [generated attributes guide](https://github.com/hibernate/hibernate-orm/blob/7.4.13/documentation/src/main/asciidoc/introduction/Advanced.adoc) informed entity mappings, transactions, and generated-column behavior.
-- The same Hibernate lookup verified `pooled-lo` sequence semantics: with `allocationSize=50`, each sequence block starts at its database value and the DDL increment must also be 50. See the [Hibernate identifier optimizer guide](https://github.com/hibernate/hibernate-orm/blob/7.4.13/documentation/src/main/asciidoc/userguide/chapters/domain/identifiers.adoc).
-- The optimizer is explicitly selected with `hibernate.id.optimizer.pooled.preferred=pooled-lo`; Hibernate lists this configuration key as `PREFERRED_POOLED_OPTIMIZER` in its [7.4 MappingSettings API](https://docs.hibernate.org/orm/7.4/javadocs/org/hibernate/cfg/MappingSettings.html).
-- `/spring-projects/spring-data-jpa`; Context7 served the current indexed documentation. The [transactionality guide](https://github.com/spring-projects/spring-data-jpa/blob/main/src/main/antora/modules/ROOT/pages/jpa/transactions.adoc) and [entity persistence guide](https://github.com/spring-projects/spring-data-jpa/blob/main/src/main/antora/modules/ROOT/pages/jpa/entity-persistence.adoc) informed repository and transaction use.
-- The official [Spring Data JPA Specifications guide](https://github.com/spring-projects/spring-data-jpa/blob/main/src/main/antora/modules/ROOT/pages/jpa/specifications.adoc) demonstrates fluent query projections with `.as(ResponseType.class).page(pageable)`, which this list query uses.
-- `/micrometer-metrics/micrometer`; requested 1.16.0 and served the closest indexed 1.17.2 docs. Its [histogram guide](https://github.com/micrometer-metrics/micrometer/blob/v1.17.2/docs/modules/ROOT/pages/concepts/histogram-quantiles.adoc) explains histogram bucket configuration. Spring and Fiber expose their own built-in request metric names/labels; k6 provides the primary cross-candidate latency comparison.
-- `/projectlombok/lombok`; Context7 confirmed Lombok must be explicitly added to `maven-compiler-plugin`'s annotation processor paths on JDK 23 and later. Its [constructor guide](https://projectlombok.org/features/constructor) documents `@RequiredArgsConstructor` for final dependency fields; the official [Maven setup guide](https://projectlombok.org/setup/maven) documents the `provided` scope and processor configuration; the [changelog](https://projectlombok.org/changelog) records JDK 25 support and version 1.18.48.
-- `/mapstruct/mapstruct`; Context7 checked the official [MapStruct repository and reference material](https://github.com/mapstruct/mapstruct). MapStruct generates the entity-to-response and PATCH update mapper at compile time; `NullValuePropertyMappingStrategy.IGNORE` preserves the API rule that omitted or null PATCH values are ignored. Target response fields are checked at compile time so adding a field cannot silently leave it unmapped.
-- `/spring-projects/spring-framework`; Context7 checked the official [MVC validation documentation](https://github.com/spring-projects/spring-framework/blob/main/framework-docs/modules/ROOT/pages/web/webmvc/mvc-controller/ann-validation.adoc), which covers both request DTO and method-parameter validation exceptions handled by Spring MVC.
-- `/spring-projects/spring-boot`; Context7 checked Boot's official [MVC validation auto-configuration](https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-webmvc/src/main/java/org/springframework/boot/webmvc/autoconfigure/WebMvcAutoConfiguration.java) and [ProblemDetail Jackson integration](https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-jackson/src/main/java/org/springframework/boot/jackson/autoconfigure/JacksonAutoConfiguration.java).
-- Spring's [Native Image Maven guide](https://docs.spring.io/spring-boot/how-to/native-image/developing-your-first-application.html) documents the parent-provided `native` profile and AOT setup.
-- `/springdoc/springdoc-openapi`, requested 3.2.0; Context7 served the closest indexed 3.2.1 docs, which document the Boot 4 WebMVC UI starter and `/v3/api-docs.yaml`. The official [3.2.1 release](https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.1) targets Spring Boot 4.2.x, while 3.2.0 targets Boot 4.1.x, so the POM pins 3.2.1 for Boot 4.2.0.
+Hibernate is managed by the Spring Boot BOM. The native build uses Spring Boot's `native` profile. See the [Spring Data JPA documentation](https://docs.spring.io/spring-data/jpa/reference/) and [Spring Boot Native Image guide](https://docs.spring.io/spring-boot/how-to/native-image/developing-your-first-application.html).
 
 ## Query shape
 
@@ -70,9 +55,9 @@ java -jar apps/spring/target/todo-api.jar
 
 The service listens on port 8080 by default. Set `PORT` before the Java command to use another port.
 
-## Docker image (deferred)
+## Docker images
 
-Container and CI packaging is deferred while the application is run directly on macOS. The local Mac runner stages its artifact at `dist/local/spring-jvm/app.jar`. `apps/spring/Dockerfile.jvm` remains runtime-only and expects the Linux jar at `dist/linux/spring-jvm/app.jar` in the project-root build context; later Linux packaging must stage the artifact there before building the image.
+The local runner stages its JVM artifact at `dist/local/spring-jvm/app.jar`. CI builds and publishes multi-architecture JVM and Native runtime images from Linux artifacts. The Dockerfiles are runtime-only; see the [root README](../../README.md) and [CI workflow](../../.github/workflows/ci.yml).
 
 For the GraalVM Native Image path, use `mvn -Pnative native:compile`. GraalVM Community uses Serial GC by default.
 
