@@ -14,42 +14,15 @@ The benchmark measures the full service path: BCrypt login, JWT-protected CRUD, 
 
 Both applications use layered packages and share the PostgreSQL schema.
 
-<p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/java.svg" alt="Java" width="48" />
-  &nbsp;&nbsp;
-  <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/go.svg" alt="Go" width="48" />
-  &nbsp;&nbsp;
-  <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/postgresql.svg" alt="PostgreSQL" width="48" />
-  &nbsp;&nbsp;
-  <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg" alt="Grafana" width="48" />
-</p>
-
-<p align="center"><sub>Icons from <a href="https://github.com/homarr-labs/dashboard-icons">Dashboard Icons</a>.</sub></p>
-
 ## Table of Contents
 
-1. [Container Images](#container-images)
-2. [Local Run](#local-run)
-3. [Workload and Interpretation](#workload-and-interpretation)
-4. [Shared API and Operations](#shared-api-and-operations)
-5. [Test Environment](#test-environment)
+1. [Local Run](#local-run)
+2. [Workload and Interpretation](#workload-and-interpretation)
+3. [Shared API and Operations](#shared-api-and-operations)
+4. [Test Environment](#test-environment)
    - [Application Technologies](#application-technologies)
-6. [Results](#results)
-7. [API Results](#api-results)
-8. [Error Message Localization](#error-message-localization)
-
-## Container images
-
-The CI builds and smoke-tests the JVM, Native Image, Go, and k6 containers for both Linux/amd64 and Linux/arm64 in parallel. Pull requests build without publishing; pushes to `main` and manual runs on `main` publish multi-architecture Docker Hub tags:
-
-- `docker.io/<username>/spring-vs-go-benchmark:spring-jvm`
-- `docker.io/<username>/spring-vs-go-benchmark:spring-native`
-- `docker.io/<username>/spring-vs-go-benchmark:go`
-- `docker.io/<username>/spring-vs-go-benchmark:k6`
-
-The Native amd64 image uses a static musl executable in `scratch`; arm64 uses a mostly static executable with a distroless glibc base. Go and k6 use `scratch`. Each image also has a commit-specific tag. Configure the Actions variable `DOCKERHUB_USERNAME` and secret `DOCKERHUB_TOKEN` to publish images.
-
-The Linux/amd64 k6 image has a compressed download size of 16.5 MiB, checked December 14, 2026. For a custom k6 `RUN_ID`, mount or create the matching writable `results/<RUN_ID>` directory.
+5. [Results](#results)
+6. [API Results](#api-results)
 
 ## Local run
 
@@ -170,15 +143,3 @@ API latency is in milliseconds. Each value is the median of that statistic acros
 |  | p99 | 4.38 | 4.03 | 1.77 |
 
 See the [k6 workload notes](load/k6/README.md) for scenario details.
-
-## Error message localization
-
-API error titles, details, and validation messages are available in English and Turkish; English is the default. Spring uses
-`apps/spring/src/main/resources/i18n/messages.properties`; add a corresponding
-`messages_<language>.properties` file for another language. The Go application
-uses embedded catalogs under `apps/go/internal/message/i18n/<language>.json`;
-add a catalog there, register the language in the Go message package, and rebuild the application. Both select available translations
-from the request's `Accept-Language` header and fall back to English for missing
-translations. Keep equivalent message keys and meanings in both catalogs. Error
-codes and response structure remain language-independent. OpenAPI examples describe
-the English default.
