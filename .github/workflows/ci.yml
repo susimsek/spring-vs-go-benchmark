@@ -144,13 +144,13 @@ jobs:
             platform: linux/amd64
             runner: ubuntu-24.04
             native_image_musl: 'true'
-            native_profile: native-static
+            native_image_args: '--static,--libc=musl'
             dockerfile: apps/spring/Dockerfile.native
           - architecture: arm64
             platform: linux/arm64
             runner: ubuntu-24.04-arm
             native_image_musl: 'false'
-            native_profile: native-mostly-static
+            native_image_args: '--static-nolibc'
             dockerfile: apps/spring/Dockerfile.native.arm64
     steps:
       - uses: actions/checkout@v7
@@ -162,7 +162,9 @@ jobs:
           native-image-musl: ${{ matrix.native_image_musl }}
       - uses: docker/setup-buildx-action@v3
       - name: Build Spring Native Image
-        run: mvn -B -ntp -f apps/spring/pom.xml -Pnative,${{ matrix.native_profile }} -DskipTests native:compile
+        env:
+          NATIVE_IMAGE_ARGS: ${{ matrix.native_image_args }}
+        run: mvn -B -ntp -f apps/spring/pom.xml -Pnative -DskipTests -DbuildArgs="-Os,$NATIVE_IMAGE_ARGS" native:compile
       - name: Stage and verify runtime artifacts
         env:
           NATIVE_ARCHITECTURE: ${{ matrix.architecture }}
@@ -176,7 +178,10 @@ jobs:
             grep -q 'not a dynamic executable' <<< "$native_dependencies"
           else
             ldd apps/spring/target/native-executable | tee "$RUNNER_TEMP/native-dependencies.txt"
-            ! grep -q 'not found' "$RUNNER_TEMP/native-dependencies.txt"
+            if grep -q 'not found' "$RUNNER_TEMP/native-dependencies.txt"; then
+              echo 'Missing native runtime dependency' >&2
+              exit 1
+            fi
             grep -q 'libc.so.6' "$RUNNER_TEMP/native-dependencies.txt"
           fi
           TARGETARCH="$NATIVE_ARCHITECTURE" bash ./scripts/build-container-healthcheck.sh

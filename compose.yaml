@@ -53,6 +53,8 @@ services:
       - "${PROMETHEUS_BIND_ADDRESS:-127.0.0.1}:9090:9090"
     volumes:
       - ./scripts/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./infra/observability/grafana/provisioning/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/benchmark.yaml:ro
+      - ./infra/observability/grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/benchmark:ro
     cpus: ${LGTM_CPUS:-2.0}
     mem_limit: ${LGTM_MEMORY:-4g}
 
@@ -72,6 +74,7 @@ services:
       REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS: ${REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS:-3600}
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-3600}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+      OTEL_SERVICE_NAME: todo-api-spring-jvm
       DB_POOL_MIN_CONNS: ${DB_POOL_MIN_CONNS:-4}
       DB_POOL_MAX_CONNS: ${DB_POOL_MAX_CONNS:-32}
     depends_on:
@@ -95,7 +98,9 @@ services:
     profiles: [spring-native]
     image: docker.io/${DOCKERHUB_USERNAME:-suayb}/spring-vs-go-benchmark:spring-native
     pull_policy: always
-    environment: *spring-environment
+    environment:
+      <<: *spring-environment
+      OTEL_SERVICE_NAME: todo-api-spring-native
     depends_on:
       postgres:
         condition: service_healthy
@@ -127,6 +132,7 @@ services:
       REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS: ${REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS:-3600}
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-3600}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+      OTEL_SERVICE_NAME: todo-api-go
       DB_POOL_MIN_CONNS: ${DB_POOL_MIN_CONNS:-4}
       DB_POOL_MAX_CONNS: ${DB_POOL_MAX_CONNS:-32}
     depends_on:

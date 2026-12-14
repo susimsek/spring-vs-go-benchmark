@@ -210,47 +210,9 @@
                 <artifactId>native-maven-plugin</artifactId>
                 <configuration>
                     <imageName>${native-image-name}</imageName>
-                    <buildArgs>
-                        <buildArg>--enable-monitoring=jfr</buildArg>
-                    </buildArgs>
                 </configuration>
             </plugin>
         </plugins>
     </build>
 
-    <profiles>
-        <profile>
-            <id>native-static</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.graalvm.buildtools</groupId>
-                        <artifactId>native-maven-plugin</artifactId>
-                        <configuration>
-                            <buildArgs combine.children="append">
-                                <buildArg>--static</buildArg>
-                                <buildArg>--libc=musl</buildArg>
-                            </buildArgs>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-        <profile>
-            <id>native-mostly-static</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.graalvm.buildtools</groupId>
-                        <artifactId>native-maven-plugin</artifactId>
-                        <configuration>
-                            <buildArgs combine.children="append">
-                                <buildArg>--static-nolibc</buildArg>
-                            </buildArgs>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-    </profiles>
 </project>

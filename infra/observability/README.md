@@ -16,6 +16,8 @@ Data lives under `~/Library/Application Support/grafana-otel-lgtm` and is preser
 
 ## Dashboards
 
+Docker Compose provisions the four checked-in dashboards automatically in its LGTM container. Spring JVM, Spring Native, and Go containers use their respective dashboard service names. These dashboards are separate from any installed in the local Homebrew Grafana instance.
+
 Install the project dashboard after starting Grafana:
 
 ```sh
