@@ -62,6 +62,7 @@ The Spring Boot and Go implementations share these conventions:
 | Password hashing | BCrypt (cost 10) |
 | Database | PostgreSQL |
 | Cache | In-memory |
+| Observability | OpenTelemetry (OTLP) |
 | Error handling | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details |
 | Input validation | 400 malformed input; 422 invalid fields |
 | Internationalization | `Accept-Language`: English and Turkish |
