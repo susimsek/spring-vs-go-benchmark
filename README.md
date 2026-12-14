@@ -12,6 +12,7 @@
 [![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-OTLP-000000?logo=opentelemetry&logoColor=white)](https://opentelemetry.io/)
 [![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![Docker Compose](https://img.shields.io/badge/Docker_Compose-Orchestration-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Helm](https://img.shields.io/badge/Helm-Charts-0F1689?logo=helm&logoColor=white)](https://helm.sh/)
 
 This project compares a PostgreSQL-backed Todo API implemented with Spring Boot JVM, Spring Boot Native, and Go Fiber.
 
@@ -25,10 +26,11 @@ Both applications use layered packages and share the PostgreSQL schema.
 2. [Workload and Interpretation](#workload-and-interpretation)
 3. [Application Standards](#application-standards)
 4. [Shared API and Operations](#shared-api-and-operations)
-5. [Test Environment](#test-environment)
+5. [Helm](#helm)
+6. [Test Environment](#test-environment)
    - [Application Technologies](#application-technologies)
-6. [Results](#results)
-7. [API Results](#api-results)
+7. [Results](#results)
+8. [API Results](#api-results)
 
 ## Local run
 
@@ -81,6 +83,10 @@ The Spring Boot and Go implementations share these conventions:
 - Springdoc and Huma generate the OpenAPI documentation. API errors support English and Turkish.
 - Both applications export telemetry over OTLP. The [observability guide](infra/observability/README.md) covers dashboards and the local LGTM setup.
 - Compose pulls published images. After creating `.env`, run `docker compose pull`, then `docker compose --profile spring-jvm up -d` (or select `spring-native` or `go`). Run k6 with `docker compose --profile load run --rm k6`.
+
+## Helm
+
+The [Helm chart](helm/spring-vs-go-benchmark/README.md) deploys one selected candidate to Kubernetes and supports an optional k6 Job. PostgreSQL, the database schema, credentials, and the OTLP collector are configured separately.
 
 ## Test environment
 

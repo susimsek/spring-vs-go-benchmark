@@ -1,0 +1,10 @@
+Candidate: {{ .Values.candidate }}
+Service: {{ include "benchmark.fullname" . }}:{{ .Values.service.port }}
+
+Port-forward the service:
+  kubectl port-forward svc/{{ include "benchmark.fullname" . }} 8080:{{ .Values.service.port }}
+{{- if .Values.k6.enabled }}
+
+View k6 output:
+  kubectl logs job/{{ include "benchmark.fullname" . | trunc 48 | trimSuffix "-" }}-k6-{{ .Release.Revision }} -c k6
+{{- end }}

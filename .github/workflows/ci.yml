@@ -18,6 +18,20 @@ env:
   IMAGE_REPOSITORY: docker.io/${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME || github.repository_owner }}/spring-vs-go-benchmark
 
 jobs:
+  helm:
+    name: Validate Helm chart
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint and render candidates
+        run: |
+          helm lint helm/spring-vs-go-benchmark
+          for candidate in spring-jvm spring-native go; do
+            helm template benchmark helm/spring-vs-go-benchmark --set candidate="$candidate" > /dev/null
+          done
+          helm template benchmark helm/spring-vs-go-benchmark --set candidate=go --set k6.enabled=true --set ingress.enabled=true --set autoscaling.enabled=true > /dev/null
+          ruby tests/helm/chart_test.rb
+
   go:
     name: Go Fiber image (${{ matrix.architecture }})
     runs-on: ${{ matrix.runner }}

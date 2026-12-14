@@ -1,0 +1,67 @@
+{{- if .Values.k6.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "benchmark.fullname" . | trunc 48 | trimSuffix "-" }}-k6-{{ .Release.Revision }}
+  labels:
+    {{- include "benchmark.labels" . | nindent 4 }}
+    app.kubernetes.io/component: load-generator
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "benchmark.name" . }}-k6
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        fsGroup: 12345
+      initContainers:
+        - name: wait-for-api
+          image: "{{ .Values.k6.waitImage.repository }}:{{ .Values.k6.waitImage.tag }}"
+          imagePullPolicy: {{ .Values.k6.waitImage.pullPolicy }}
+          env:
+            - name: API_BASE_URL
+              value: {{ printf "http://%s:%v" (include "benchmark.fullname" .) .Values.service.port | quote }}
+            - name: API_READINESS_PATH
+              value: {{ include "benchmark.readinessPath" . | quote }}
+          command:
+            - sh
+            - -c
+            - >-
+              for i in $(seq 1 150); do
+                wget -q -O /dev/null "${API_BASE_URL}${API_READINESS_PATH}" && exit 0;
+                sleep 2;
+              done; exit 1
+      containers:
+        - name: k6
+          image: "{{ .Values.k6.image.repository }}:{{ .Values.k6.image.tag }}"
+          imagePullPolicy: {{ .Values.k6.image.pullPolicy }}
+          env:
+            - name: BASE_URL
+              value: {{ printf "http://%s:%v" (include "benchmark.fullname" .) .Values.service.port | quote }}
+            - name: JOURNEYS_PER_SEC
+              value: {{ .Values.k6.journeysPerSecond | quote }}
+            - name: HOLD_SECONDS
+              value: {{ .Values.k6.holdSeconds | quote }}
+            - name: RUN_ID
+              value: {{ .Values.k6.runId | quote }}
+            - name: RESULTS_DIR
+              value: /results
+          volumeMounts:
+            - name: results
+              mountPath: /results
+          {{- with .Values.k6.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: results
+          emptyDir: {}
+{{- end }}

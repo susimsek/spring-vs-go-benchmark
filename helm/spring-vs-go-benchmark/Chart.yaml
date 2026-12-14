@@ -1,0 +1,6 @@
+apiVersion: v2
+name: spring-vs-go-benchmark
+description: Deploy one Todo API benchmark candidate
+version: 0.1.0
+type: application
+appVersion: "1.0.0"

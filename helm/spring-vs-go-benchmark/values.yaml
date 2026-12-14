@@ -1,0 +1,87 @@
+# Select spring-jvm, spring-native, or go. Deploy candidates separately.
+candidate: spring-jvm
+replicaCount: 1
+terminationGracePeriodSeconds: 30
+revisionHistoryLimit: 10
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+image:
+  repository: docker.io/suayb/spring-vs-go-benchmark
+  pullPolicy: Always
+  tag: "" # Defaults to candidate.
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+service:
+  type: ClusterIP
+  port: 8080
+containerPort: 8080
+# Create this Secret before installation; see README for required keys.
+existingSecret: todo-benchmark-secrets
+jwtIssuer: todo-runtime-benchmark
+jwtTtlSeconds: 1800
+refreshTokenTtlSeconds: 604800
+refreshTokenCleanupIntervalSeconds: 3600
+cacheTtlSeconds: 3600
+databasePool:
+  minConnections: 4
+  maxConnections: 32
+otlp:
+  endpoint: http://otel-lgtm:4318
+probes:
+  # Empty paths select the candidate's framework defaults.
+  livenessPath: ""
+  readinessPath: ""
+  startup:
+    periodSeconds: 5
+    failureThreshold: 60
+  liveness:
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    periodSeconds: 10
+    failureThreshold: 3
+resources: {}
+podAnnotations: {}
+podSecurityContext: {}
+securityContext: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: todo.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 80
+# Optional one-shot load generator; disabled by default.
+k6:
+  enabled: false
+  waitImage:
+    repository: busybox
+    tag: "1.37.0"
+    pullPolicy: IfNotPresent
+  image:
+    repository: docker.io/suayb/spring-vs-go-benchmark
+    tag: k6
+    pullPolicy: Always
+  journeysPerSecond: 20
+  holdSeconds: 60
+  runId: manual-run
+  resources: {}
