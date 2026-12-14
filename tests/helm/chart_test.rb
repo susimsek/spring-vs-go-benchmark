@@ -10,7 +10,7 @@ def render(chart, release, *args)
   output, status = Open3.capture2e('helm', 'template', release, chart, *args)
   raise output unless status.success?
 
-  YAML.safe_load_stream(output).compact
+  output.split(/^---\s*$/).map { |document| YAML.safe_load(document) }.compact
 end
 
 names = []
