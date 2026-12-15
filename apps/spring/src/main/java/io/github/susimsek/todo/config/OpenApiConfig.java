@@ -1,7 +1,9 @@
 package io.github.susimsek.todo.config;
 
+import io.github.susimsek.todo.dto.ApiViolationCode;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Content;
@@ -22,6 +24,8 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class OpenApiConfig {
+
+    private static final String TODO_TITLE_FIELD = "title";
 
     @Bean
     OpenAPI openApi() {
@@ -72,13 +76,13 @@ public class OpenApiConfig {
                         validationExample(
                                 "A query parameter fails validation",
                                 "page",
-                                "INVALID_VALUE",
+                                ApiViolationCode.INVALID_VALUE.name(),
                                 "This field must be an integer between 0 and 999."))
                 .addExamples(
                         "CreateTitleValidation",
                         validationExample(
                                 "A todo field value fails validation",
-                                "title",
+                                TODO_TITLE_FIELD,
                                 "REQUIRED",
                                 "This field is required."))
                 .addExamples(
@@ -86,14 +90,14 @@ public class OpenApiConfig {
                         validationExample(
                                 "A path parameter fails validation",
                                 "id",
-                                "INVALID_VALUE",
+                                ApiViolationCode.INVALID_VALUE.name(),
                                 "This field must be a positive integer."))
                 .addExamples(
                         "PatchTitleValidation",
                         validationExample(
                                 "A patch field value fails validation",
-                                "title",
-                                "INVALID_VALUE",
+                                TODO_TITLE_FIELD,
+                                ApiViolationCode.INVALID_VALUE.name(),
                                 "This field is required."))
                 .addResponses(
                         "BadRequest",
@@ -161,35 +165,40 @@ public class OpenApiConfig {
         return openApi -> {
             for (var path : openApi.getPaths().values()) {
                 for (var operation : path.readOperations()) {
-                    operation.addParametersItem(
-                            new Parameter().$ref("#/components/parameters/AcceptLanguage"));
-                    var responses = operation.getResponses();
-                    if (responses == null) {
-                        responses = new ApiResponses();
-                        operation.setResponses(responses);
-                    }
-                    var defaultResponse = responses.remove("default");
-                    responses.addApiResponse(
-                            "default",
-                            defaultResponse != null
-                                    ? defaultResponse
-                                    : new ApiResponse().$ref("#/components/responses/Problem"));
+                    customizeOperation(operation);
                 }
             }
-            var schemas = openApi.getComponents().getSchemas();
-            var login = schemas.get("LoginRequest");
-            if (login != null) {
-                ((Schema<?>) login.getProperties().get("password")).setMinLength(1);
-            }
-            var pageMetadata = schemas.get("PageMetadata");
-            if (pageMetadata != null) {
-                for (String name : List.of("size", "number", "totalElements", "totalPages")) {
-                    var property =
-                            (io.swagger.v3.oas.models.media.Schema<?>)
-                                    pageMetadata.getProperties().get(name);
-                    property.setMinimum(name.equals("size") ? BigDecimal.ONE : BigDecimal.ZERO);
-                }
-            }
+            customizeSchemas(openApi);
         };
+    }
+
+    private void customizeOperation(Operation operation) {
+        operation.addParametersItem(new Parameter().$ref("#/components/parameters/AcceptLanguage"));
+        var responses = operation.getResponses();
+        if (responses == null) {
+            responses = new ApiResponses();
+            operation.setResponses(responses);
+        }
+        var defaultResponse = responses.remove("default");
+        responses.addApiResponse(
+                "default",
+                defaultResponse != null
+                        ? defaultResponse
+                        : new ApiResponse().$ref("#/components/responses/Problem"));
+    }
+
+    private void customizeSchemas(OpenAPI openApi) {
+        var schemas = openApi.getComponents().getSchemas();
+        var login = schemas.get("LoginRequest");
+        if (login != null) {
+            ((Schema<?>) login.getProperties().get("password")).setMinLength(1);
+        }
+        var pageMetadata = schemas.get("PageMetadata");
+        if (pageMetadata != null) {
+            for (String name : List.of("size", "number", "totalElements", "totalPages")) {
+                var property = (Schema<?>) pageMetadata.getProperties().get(name);
+                property.setMinimum(name.equals("size") ? BigDecimal.ONE : BigDecimal.ZERO);
+            }
+        }
     }
 }

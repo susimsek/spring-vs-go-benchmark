@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,36 +33,34 @@ public class AuthenticationController {
             operationId = "login",
             summary = "Log in",
             description = "Authenticates a user and returns an access token and a refresh token.")
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Credentials verified; bearer token issued.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = LoginResponse.class))),
-        @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest"),
-        @ApiResponse(responseCode = "401", ref = "#/components/responses/InvalidCredentials"),
-        @ApiResponse(
-                responseCode = "422",
-                description =
-                        "The request is well-formed but one or more credential fields fail"
-                                + " validation.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                schema = @Schema(implementation = ProblemDetails.class),
-                                examples =
-                                        @ExampleObject(
-                                                name = "validationError",
-                                                summary = "A field value fails validation",
-                                                value =
-                                                        "{\"type\":\"about:blank\",\"title\":\"Unprocessable"
-                                                            + " Content\",\"status\":422,\"detail\":\"One"
-                                                            + " or more fields failed"
-                                                            + " validation.\",\"code\":\"VALIDATION_ERROR\",\"timestamp\":\"2026-12-10T18:30:00Z\",\"violations\":[{\"field\":\"username\",\"code\":\"REQUIRED\",\"message\":\"This"
-                                                            + " field is required.\"}]}"))),
-    })
+    @ApiResponse(
+            responseCode = "200",
+            description = "Credentials verified; bearer token issued.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = LoginResponse.class)))
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(responseCode = "401", ref = "#/components/responses/InvalidCredentials")
+    @ApiResponse(
+            responseCode = "422",
+            description =
+                    "The request is well-formed but one or more credential fields fail"
+                            + " validation.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetails.class),
+                            examples =
+                                    @ExampleObject(
+                                            name = "validationError",
+                                            summary = "A field value fails validation",
+                                            value =
+                                                    "{\"type\":\"about:blank\",\"title\":\"Unprocessable"
+                                                        + " Content\",\"status\":422,\"detail\":\"One"
+                                                        + " or more fields failed"
+                                                        + " validation.\",\"code\":\"VALIDATION_ERROR\",\"timestamp\":\"2026-12-10T18:30:00Z\",\"violations\":[{\"field\":\"username\",\"code\":\"REQUIRED\",\"message\":\"This"
+                                                        + " field is required.\"}]}")))
     @PostMapping(
             value = "/login",
             consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -94,24 +91,22 @@ public class AuthenticationController {
             description =
                     "Issues a new access token and refresh token. The previous refresh token is"
                             + " invalidated.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "New access and refresh tokens issued."),
-        @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest"),
-        @ApiResponse(
-                responseCode = "401",
-                description = "Refresh token is expired, revoked, already used or invalid.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                schema = @Schema(implementation = ProblemDetails.class))),
-        @ApiResponse(
-                responseCode = "422",
-                description = "Refresh token input is invalid.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                schema = @Schema(implementation = ProblemDetails.class))),
-    })
+    @ApiResponse(responseCode = "200", description = "New access and refresh tokens issued.")
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(
+            responseCode = "401",
+            description = "Refresh token is expired, revoked, already used or invalid.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetails.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "Refresh token input is invalid.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetails.class)))
     @PostMapping(
             value = "/refresh",
             consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -128,19 +123,15 @@ public class AuthenticationController {
             description =
                     "Revokes the refresh token. Issued access tokens remain valid until expiry."
                             + " Unknown or already revoked tokens are accepted.")
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "204",
-                description = "Refresh token revoked or already invalid."),
-        @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest"),
-        @ApiResponse(
-                responseCode = "422",
-                description = "Refresh token input is invalid.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                schema = @Schema(implementation = ProblemDetails.class))),
-    })
+    @ApiResponse(responseCode = "204", description = "Refresh token revoked or already invalid.")
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(
+            responseCode = "422",
+            description = "Refresh token input is invalid.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetails.class)))
     @PostMapping(value = "/logout", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
         authenticationService.logout(request);

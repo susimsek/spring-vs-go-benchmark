@@ -14,7 +14,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -53,9 +52,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/todos")
 @Tag(name = "Todos", description = "Create and manage todos owned by the authenticated user.")
 @SecurityRequirement(name = "bearerAuth")
-@ApiResponses({
-    @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized"),
-})
+@ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
 public class TodoController {
 
     private final TodoService todoService;
@@ -67,20 +64,18 @@ public class TodoController {
             description =
                     "Returns the authenticated user's todos, ordered by creation time and ID in"
                             + " descending order. Use completed to filter by completion state.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Page of todos with pagination metadata."),
-        @ApiResponse(
-                responseCode = "422",
-                description = "A pagination or filter parameter violates a request constraint.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                schema = @Schema(implementation = ProblemDetails.class),
-                                examples =
-                                        @ExampleObject(
-                                                name = "validationError",
-                                                ref = "#/components/examples/PageValidation"))),
-    })
+    @ApiResponse(responseCode = "200", description = "Page of todos with pagination metadata.")
+    @ApiResponse(
+            responseCode = "422",
+            description = "A pagination or filter parameter violates a request constraint.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetails.class),
+                            examples =
+                                    @ExampleObject(
+                                            name = "validationError",
+                                            ref = "#/components/examples/PageValidation")))
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public PagedModel<TodoResponse> list(
             @AuthenticationPrincipal Jwt jwt,
@@ -127,35 +122,32 @@ public class TodoController {
             description =
                     "Creates a todo for the authenticated user. The title is trimmed; completed"
                             + " defaults to false when omitted or null.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest"),
-        @ApiResponse(
-                responseCode = "201",
-                description = "Todo created.",
-                headers =
-                        @io.swagger.v3.oas.annotations.headers.Header(
-                                name = "Location",
-                                description = "URI of the created todo.",
-                                schema = @Schema(type = "string", format = "uri-reference")),
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = TodoResponse.class))),
-        @ApiResponse(
-                responseCode = "422",
-                description =
-                        "The request body is well-formed but one or more todo fields fail"
-                                + " validation.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                schema = @Schema(implementation = ProblemDetails.class),
-                                examples =
-                                        @ExampleObject(
-                                                name = "validationError",
-                                                ref =
-                                                        "#/components/examples/CreateTitleValidation"))),
-    })
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(
+            responseCode = "201",
+            description = "Todo created.",
+            headers =
+                    @io.swagger.v3.oas.annotations.headers.Header(
+                            name = "Location",
+                            description = "URI of the created todo.",
+                            schema = @Schema(type = "string", format = "uri-reference")),
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = TodoResponse.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description =
+                    "The request body is well-formed but one or more todo fields fail"
+                            + " validation.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetails.class),
+                            examples =
+                                    @ExampleObject(
+                                            name = "validationError",
+                                            ref = "#/components/examples/CreateTitleValidation")))
     @PostMapping(
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
@@ -187,17 +179,15 @@ public class TodoController {
             operationId = "getTodo",
             summary = "Get a todo",
             description = "Returns a todo owned by the authenticated user.")
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Todo found.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = TodoResponse.class))),
-        @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound"),
-        @ApiResponse(responseCode = "422", ref = "#/components/responses/TodoIdValidation"),
-    })
+    @ApiResponse(
+            responseCode = "200",
+            description = "Todo found.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = TodoResponse.class)))
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound")
+    @ApiResponse(responseCode = "422", ref = "#/components/responses/TodoIdValidation")
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     public TodoResponse get(
             @AuthenticationPrincipal Jwt jwt,
@@ -224,18 +214,16 @@ public class TodoController {
             description =
                     "Replaces the title and completion state of a todo owned by the authenticated"
                             + " user. Both fields are required.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Todo updated."),
-        @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest"),
-        @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound"),
-        @ApiResponse(
-                responseCode = "422",
-                description = "A request field failed validation.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                schema = @Schema(implementation = ProblemDetails.class)))
-    })
+    @ApiResponse(responseCode = "200", description = "Todo updated.")
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound")
+    @ApiResponse(
+            responseCode = "422",
+            description = "A request field failed validation.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetails.class)))
     @PutMapping(
             value = "/{id}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -253,29 +241,26 @@ public class TodoController {
             description =
                     "Updates supplied fields of a todo owned by the authenticated user. Omitted or"
                             + " null fields remain unchanged; an empty update is rejected.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest"),
-        @ApiResponse(
-                responseCode = "200",
-                description = "Todo updated and returned.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = TodoResponse.class))),
-        @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound"),
-        @ApiResponse(
-                responseCode = "422",
-                description = "The patch body is well-formed but invalid or empty.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                schema = @Schema(implementation = ProblemDetails.class),
-                                examples =
-                                        @ExampleObject(
-                                                name = "validationError",
-                                                ref =
-                                                        "#/components/examples/PatchTitleValidation"))),
-    })
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(
+            responseCode = "200",
+            description = "Todo updated and returned.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = TodoResponse.class)))
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound")
+    @ApiResponse(
+            responseCode = "422",
+            description = "The patch body is well-formed but invalid or empty.",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetails.class),
+                            examples =
+                                    @ExampleObject(
+                                            name = "validationError",
+                                            ref = "#/components/examples/PatchTitleValidation")))
     @PatchMapping(
             value = "/{id}",
             consumes = "application/json",
@@ -333,11 +318,9 @@ public class TodoController {
             operationId = "deleteTodo",
             summary = "Delete a todo",
             description = "Deletes a todo owned by the authenticated user.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Todo deleted."),
-        @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound"),
-        @ApiResponse(responseCode = "422", ref = "#/components/responses/TodoIdValidation"),
-    })
+    @ApiResponse(responseCode = "204", description = "Todo deleted.")
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound")
+    @ApiResponse(responseCode = "422", ref = "#/components/responses/TodoIdValidation")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(

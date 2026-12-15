@@ -24,49 +24,7 @@ func TestHumaFiberDocsAndGeneratedProblemSchema(t *testing.T) {
 	}
 	app := NewServer(service.New(nil, tokens), tokens).Handler()
 
-	for _, path := range []string{"/openapi.yaml", "/docs"} {
-		response := fiberRequest(t, app, http.MethodGet, path, nil, nil)
-		if response.StatusCode != http.StatusOK {
-			t.Fatalf("GET %s returned %d", path, response.StatusCode)
-		}
-		body := readResponse(t, response)
-		if len(body) == 0 {
-			t.Fatalf("GET %s returned an empty document", path)
-		}
-		if path == "/openapi.yaml" {
-			for _, expected := range []string{
-				"openapi: 3.1.0", "operationId: login", "operationId: patchTodo", "bearerAuth",
-				"application/json:", "application/problem+json:",
-				"LoginRequest", "CreateTodoRequest", "PatchTodoRequest", "tokenType:", "accessToken:", "expiresIn:",
-				"name: page", "name: size", "totalElements:", "totalPages:",
-				"type:", "code:", "timestamp:", `"422":`, "VALIDATION_ERROR",
-				"It is trimmed before validation and storage and must contain 1 to 200 Unicode code points; U+0000 is not allowed.",
-			} {
-				if !strings.Contains(string(body), expected) {
-					t.Errorf("generated OpenAPI document is missing %q", expected)
-				}
-			}
-			if strings.Contains(string(body), "messageKey:") || strings.Contains(string(body), "MessageKey:") {
-				t.Error("OpenAPI must not expose internal validation message keys")
-			}
-			if strings.Contains(string(body), "instance:") {
-				t.Error("OpenAPI must not expose a non-unique route path as a problem instance")
-			}
-			if strings.Contains(string(body), "application/octet-stream") {
-				t.Error("OpenAPI document exposes the raw-body adapter type as a content type")
-			}
-			for _, stale := range []string{"name: limit", "name: offset", "limit:", "offset:", "token_type:", "access_token:", "expires_in:"} {
-				if strings.Contains(string(body), stale) {
-					t.Errorf("OpenAPI document contains stale pagination field %q", stale)
-				}
-			}
-			for _, excluded := range []string{"/livez:", "/readyz:", "/metrics:"} {
-				if strings.Contains(string(body), excluded) {
-					t.Errorf("OpenAPI document should exclude Fiber observability route %q", excluded)
-				}
-			}
-		}
-	}
+	assertAPIDocumentation(t, app)
 
 	response := fiberRequest(t, app, http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":`), map[string]string{"Content-Type": "application/json"})
 	assertProblem(t, response, http.StatusBadRequest, dto.APIErrorCodeBadRequest)
@@ -112,6 +70,54 @@ func TestHumaFiberDocsAndGeneratedProblemSchema(t *testing.T) {
 
 	response = fiberRequest(t, app, http.MethodGet, "/missing", nil, nil)
 	assertProblem(t, response, http.StatusNotFound, dto.APIErrorCodeNotFound)
+}
+
+func assertAPIDocumentation(t *testing.T, app *fiber.App) {
+	t.Helper()
+	for _, path := range []string{"/openapi.yaml", "/docs"} {
+		response := fiberRequest(t, app, http.MethodGet, path, nil, nil)
+		if response.StatusCode != http.StatusOK {
+			t.Fatalf("GET %s returned %d", path, response.StatusCode)
+		}
+		body := readResponse(t, response)
+		if len(body) == 0 {
+			t.Fatalf("GET %s returned an empty document", path)
+		}
+		if path == "/openapi.yaml" {
+			for _, expected := range []string{
+				"openapi: 3.1.0", "operationId: login", "operationId: patchTodo", "bearerAuth",
+				"application/json:", "application/problem+json:",
+				"LoginRequest", "CreateTodoRequest", "PatchTodoRequest", "tokenType:", "accessToken:", "expiresIn:",
+				"name: page", "name: size", "totalElements:", "totalPages:",
+				"type:", "code:", "timestamp:", `"422":`, "VALIDATION_ERROR",
+				"It is trimmed before validation and storage and must contain 1 to 200 Unicode code points; U+0000 is not allowed.",
+			} {
+				if !strings.Contains(string(body), expected) {
+					t.Errorf("generated OpenAPI document is missing %q", expected)
+				}
+			}
+			if strings.Contains(string(body), "messageKey:") || strings.Contains(string(body), "MessageKey:") {
+				t.Error("OpenAPI must not expose internal validation message keys")
+			}
+			if strings.Contains(string(body), "instance:") {
+				t.Error("OpenAPI must not expose a non-unique route path as a problem instance")
+			}
+			if strings.Contains(string(body), "application/octet-stream") {
+				t.Error("OpenAPI document exposes the raw-body adapter type as a content type")
+			}
+			for _, stale := range []string{"name: limit", "name: offset", "limit:", "offset:", "token_type:", "access_token:", "expires_in:"} {
+				if strings.Contains(string(body), stale) {
+					t.Errorf("OpenAPI document contains stale pagination field %q", stale)
+				}
+			}
+			for _, excluded := range []string{"/livez:", "/readyz:", "/metrics:"} {
+				if strings.Contains(string(body), excluded) {
+					t.Errorf("OpenAPI document should exclude Fiber observability route %q", excluded)
+				}
+			}
+		}
+	}
+
 }
 
 func TestFiberErrorHandlerPreservesStatusAndProblemCode(t *testing.T) {
@@ -298,42 +304,49 @@ func TestConstraintSpecificMessages(t *testing.T) {
 			if response.StatusCode != http.StatusUnprocessableEntity {
 				t.Fatalf("status = %d, problem = %+v", response.StatusCode, problem)
 			}
-			got := make(map[string]map[string]int)
-			for _, v := range problem.Violations {
-				wantCode := dto.ViolationCodeInvalidValue
-				if v.Message == "This field is required." {
-					wantCode = dto.ViolationCodeRequired
-					if v.Field == "password" {
-						wantCode = dto.ViolationCodeEmpty
-					} else if tc.method == "PATCH" && v.Field == "title" {
-						wantCode = dto.ViolationCodeInvalidValue
-					}
-				}
-				if v.Code != wantCode {
-					t.Errorf("field %s code = %q, want %q", v.Field, v.Code, wantCode)
-				}
-				if got[v.Field] == nil {
-					got[v.Field] = make(map[string]int)
-				}
-				got[v.Field][v.Message]++
-			}
-			for field, messages := range tc.want {
-				for _, message := range messages {
-					if got[field][message] != 1 {
-						t.Errorf("field %s message %q: got %v", field, message, got)
-					}
-					delete(got[field], message)
-				}
-				if len(got[field]) != 0 {
-					t.Errorf("unexpected violations: %v", got)
-				}
-				delete(got, field)
-			}
-			if len(got) != 0 {
-				t.Errorf("unexpected fields: %v", got)
-			}
+			assertConstraintViolations(t, problem.Violations, tc.method, tc.want)
 		})
 	}
+}
+
+func assertConstraintViolations(t *testing.T, violations []dto.APIViolation, method string, wanted map[string][]string) {
+	t.Helper()
+	got := make(map[string]map[string]int)
+	for _, violation := range violations {
+		wantCode := expectedViolationCode(violation, method)
+		if violation.Code != wantCode {
+			t.Errorf("field %s code = %q, want %q", violation.Field, violation.Code, wantCode)
+		}
+		if got[violation.Field] == nil {
+			got[violation.Field] = make(map[string]int)
+		}
+		got[violation.Field][violation.Message]++
+	}
+	for field, messages := range wanted {
+		for _, message := range messages {
+			if got[field][message] != 1 {
+				t.Errorf("field %s message %q: got %v", field, message, got)
+			}
+			delete(got[field], message)
+		}
+		if len(got[field]) != 0 {
+			t.Errorf("unexpected violations: %v", got)
+		}
+		delete(got, field)
+	}
+	if len(got) != 0 {
+		t.Errorf("unexpected fields: %v", got)
+	}
+}
+
+func expectedViolationCode(violation dto.APIViolation, method string) dto.ViolationCode {
+	if violation.Message != "This field is required." || method == "PATCH" && violation.Field == "title" {
+		return dto.ViolationCodeInvalidValue
+	}
+	if violation.Field == "password" {
+		return dto.ViolationCodeEmpty
+	}
+	return dto.ViolationCodeRequired
 }
 
 func TestTypedMergePatchRejectsNullAndEmptyPatch(t *testing.T) {

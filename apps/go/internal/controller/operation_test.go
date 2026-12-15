@@ -346,22 +346,27 @@ func TestGeneratedErrorResponsesUseProblemDetails(t *testing.T) {
 	if response := list.Responses["401"]; response == nil || response.Ref != "#/components/responses/Unauthorized" {
 		t.Errorf("protected response 401 does not reference Unauthorized: %+v", response)
 	}
+	assertProblemResponseSchemas(t, server.api.OpenAPI(), operation)
+	response := operation.Responses["422"].Content["application/problem+json"]
+	if response.Examples["validationError"] == nil {
+		t.Errorf("status %d is missing its validation example", http.StatusUnprocessableEntity)
+	}
+}
+
+func assertProblemResponseSchemas(t *testing.T, openAPI *huma.OpenAPI, operation *huma.Operation) {
+	t.Helper()
 	for _, status := range []string{"400", "401", "422", "default"} {
 		response := operation.Responses[status]
 		if response != nil && response.Ref != "" {
-			response = server.api.OpenAPI().Components.Responses[strings.TrimPrefix(response.Ref, "#/components/responses/")]
+			response = openAPI.Components.Responses[strings.TrimPrefix(response.Ref, "#/components/responses/")]
 		}
 		if response == nil || response.Content["application/problem+json"] == nil {
 			t.Fatalf("status %s is missing Problem Details content", status)
 		}
 		schema := response.Content["application/problem+json"].Schema
-		if schema == nil || schema.Ref == "" || server.api.OpenAPI().Components.Schemas.SchemaFromRef(schema.Ref) == nil {
+		if schema == nil || schema.Ref == "" || openAPI.Components.Schemas.SchemaFromRef(schema.Ref) == nil {
 			t.Fatalf("status %s is missing registered Problem Details schema", status)
 		}
-	}
-	response := operation.Responses["422"].Content["application/problem+json"]
-	if response.Examples["validationError"] == nil {
-		t.Errorf("status %d is missing its validation example", http.StatusUnprocessableEntity)
 	}
 }
 

@@ -115,16 +115,7 @@ func TestAdminAuthorization(t *testing.T) {
 				t.Error("403 response lacks insufficient_scope Bearer challenge")
 			}
 			if tc.status == http.StatusOK {
-				var page struct {
-					Content []map[string]any `json:"content"`
-					Page    dto.PageMetadata `json:"page"`
-				}
-				if err := json.NewDecoder(response.Body).Decode(&page); err != nil {
-					t.Fatal(err)
-				}
-				if len(page.Content) != 2 || page.Content[0]["username"] != "admin" || len(page.Content[0]) != 2 || page.Page.TotalElements != 2 {
-					t.Fatalf("unexpected users: %+v", page)
-				}
+				assertAdminUsersPage(t, response)
 			}
 		})
 	}
@@ -150,6 +141,20 @@ func TestAdminAuthorization(t *testing.T) {
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusUnprocessableEntity {
 		t.Fatalf("role-free token cannot use regular routes: %d", response.StatusCode)
+	}
+}
+
+func assertAdminUsersPage(t *testing.T, response *http.Response) {
+	t.Helper()
+	var page struct {
+		Content []map[string]any `json:"content"`
+		Page    dto.PageMetadata `json:"page"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&page); err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Content) != 2 || page.Content[0]["username"] != "admin" || len(page.Content[0]) != 2 || page.Page.TotalElements != 2 {
+		t.Fatalf("unexpected users: %+v", page)
 	}
 }
 

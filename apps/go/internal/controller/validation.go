@@ -38,30 +38,29 @@ func validationViolations(errs []error) []dto.APIViolation {
 			}
 			continue
 		}
-		missingField := ""
-		if field == "body" {
-			missingField = requiredBodyField(detail.Message)
-			field = missingField
-			if field == "" {
-				field = "request"
-			}
-		}
-		code := violationCode(field, missingField, detail)
-		key := validationMessageKey(field, detail.Message)
-		if field == "completed" && code == dto.ViolationCodeRequired {
-			key = "validation.required"
-		}
-		violations = append(violations, dto.APIViolation{
-			Field:      field,
-			Code:       code,
-			Message:    message.Text(key),
-			MessageKey: key,
-		})
+		violations = append(violations, fieldViolation(field, detail))
 	}
 	if unexpected != nil {
 		return []dto.APIViolation{*unexpected}
 	}
 	return violations
+}
+
+func fieldViolation(field string, detail *huma.ErrorDetail) dto.APIViolation {
+	missingField := ""
+	if field == "body" {
+		missingField = requiredBodyField(detail.Message)
+		field = missingField
+		if field == "" {
+			field = "request"
+		}
+	}
+	code := violationCode(field, missingField, detail)
+	key := validationMessageKey(field, detail.Message)
+	if field == "completed" && code == dto.ViolationCodeRequired {
+		key = "validation.required"
+	}
+	return dto.APIViolation{Field: field, Code: code, Message: message.Text(key), MessageKey: key}
 }
 
 func invalidViolation(field, key string) dto.APIViolation {

@@ -87,16 +87,8 @@ func errorStatus(err error) int {
 
 func problemForRequestError(status int, errs ...error) *dto.ProblemDetails {
 	// Spring MVC treats a JSON null request body as a missing required body.
-	if status == http.StatusUnprocessableEntity {
-		for _, err := range errs {
-			var detailer huma.ErrorDetailer
-			if errors.As(err, &detailer) {
-				detail := detailer.ErrorDetail()
-				if detail != nil && detail.Location == "body" && detail.Value == nil && detail.Message == validation.MsgExpectedObject {
-					return dto.ProblemForStatus(http.StatusBadRequest)
-				}
-			}
-		}
+	if status == http.StatusUnprocessableEntity && hasNullBodyError(errs) {
+		return dto.ProblemForStatus(http.StatusBadRequest)
 	}
 	problem := dto.ProblemForStatus(status)
 	code := problem.Code
@@ -115,6 +107,19 @@ func problemForRequestError(status int, errs ...error) *dto.ProblemDetails {
 	}
 	problem.Violations = violations
 	return problem
+}
+
+func hasNullBodyError(errs []error) bool {
+	for _, err := range errs {
+		var detailer huma.ErrorDetailer
+		if errors.As(err, &detailer) {
+			detail := detailer.ErrorDetail()
+			if detail != nil && detail.Location == "body" && detail.Value == nil && detail.Message == validation.MsgExpectedObject {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func localizeProblem(problem *dto.ProblemDetails, ctx fiber.Ctx) {

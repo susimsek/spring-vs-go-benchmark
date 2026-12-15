@@ -33,6 +33,13 @@ func TestCachePublishesMetrics(t *testing.T) {
 	if err := reader.Collect(t.Context(), &metrics); err != nil {
 		t.Fatal(err)
 	}
+	results := todoCacheResults(metrics)
+	if results["hit"] != 1 || results["miss"] != 1 {
+		t.Fatalf("cache.gets = %v, want one hit and one miss", results)
+	}
+}
+
+func todoCacheResults(metrics metricdata.ResourceMetrics) map[string]int64 {
 	results := make(map[string]int64)
 	for _, scope := range metrics.ScopeMetrics {
 		for _, measurement := range scope.Metrics {
@@ -47,7 +54,5 @@ func TestCachePublishesMetrics(t *testing.T) {
 			}
 		}
 	}
-	if results["hit"] != 1 || results["miss"] != 1 {
-		t.Fatalf("cache.gets = %v, want one hit and one miss", results)
-	}
+	return results
 }

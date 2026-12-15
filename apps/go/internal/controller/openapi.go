@@ -48,11 +48,7 @@ func customizeOperation(openapi *huma.OpenAPI, op *huma.Operation) {
 	}
 	for code, response := range op.Responses {
 		if code == "422" {
-			if field := validationExampleFields[op.OperationID]; field != "" {
-				response.Content["application/problem+json"].Examples = map[string]*huma.Example{
-					"validationError": validationExample(field, op.OperationID),
-				}
-			}
+			addValidationExample(response, op.OperationID)
 		}
 		if common, ok := commonProblemResponses[code]; ok {
 			if code == "401" && op.OperationID == "login" {
@@ -65,6 +61,14 @@ func customizeOperation(openapi *huma.OpenAPI, op *huma.Operation) {
 			response.Description = common.description
 			openapi.Components.Responses[common.name] = response
 			op.Responses[code] = &huma.Response{Ref: "#/components/responses/" + common.name}
+		}
+	}
+}
+
+func addValidationExample(response *huma.Response, operationID string) {
+	if field := validationExampleFields[operationID]; field != "" {
+		response.Content["application/problem+json"].Examples = map[string]*huma.Example{
+			"validationError": validationExample(field, operationID),
 		}
 	}
 }

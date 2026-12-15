@@ -25,7 +25,9 @@ import org.springframework.security.authentication.InternalAuthenticationService
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 class ApiExceptionHandlerTest {
     private static ApiExceptionHandler handler() {
@@ -80,6 +82,38 @@ class ApiExceptionHandlerTest {
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, bodyResponse.getStatusCode());
         var body = (ProblemDetail) bodyResponse.getBody();
         assertEquals("VALIDATION_ERROR", body.getProperties().get("code"));
+    }
+
+    @Test
+    void jsonMappingFailuresIdentifyTheInvalidField() {
+        var handler = handler();
+        var request = new ServletWebRequest(new MockHttpServletRequest());
+        var unreadable = mock(HttpMessageNotReadableException.class);
+        var unknown = mock(UnrecognizedPropertyException.class);
+        when(unreadable.getMostSpecificCause()).thenReturn(unknown);
+        when(unknown.getPropertyName()).thenReturn("extra");
+        var response =
+                handler.handleHttpMessageNotReadable(
+                        unreadable, HttpHeaders.EMPTY, HttpStatus.BAD_REQUEST, request);
+        var problem = (ProblemDetail) response.getBody();
+        var violation =
+                (io.github.susimsek.todo.dto.ApiViolation)
+                        ((List<?>) problem.getProperties().get("violations")).getFirst();
+        assertEquals("extra", violation.field());
+
+        var mapping = mock(DatabindException.class);
+        when(unreadable.getMostSpecificCause()).thenReturn(mapping);
+        when(mapping.getPath())
+                .thenReturn(List.of(new JacksonException.Reference(new Object(), "completed")));
+        response =
+                handler.handleHttpMessageNotReadable(
+                        unreadable, HttpHeaders.EMPTY, HttpStatus.BAD_REQUEST, request);
+        problem = (ProblemDetail) response.getBody();
+        violation =
+                (io.github.susimsek.todo.dto.ApiViolation)
+                        ((List<?>) problem.getProperties().get("violations")).getFirst();
+        assertEquals("completed", violation.field());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, response.getStatusCode());
     }
 
     @Test

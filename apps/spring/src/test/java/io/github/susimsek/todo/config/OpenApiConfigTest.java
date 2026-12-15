@@ -2,6 +2,7 @@ package io.github.susimsek.todo.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.susimsek.todo.controller.TodoController;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -13,9 +14,28 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.springdoc.core.service.GenericResponseService;
 
 class OpenApiConfigTest {
+    @Test
+    void springdocReadsRepeatedMethodAndControllerResponses() {
+        var list =
+                Arrays.stream(TodoController.class.getDeclaredMethods())
+                        .filter(method -> method.getName().equals("list"))
+                        .findFirst()
+                        .orElseThrow();
+        var responses = new GenericResponseService(null, null, null).getApiResponses(list);
+        assertEquals(
+                Set.of("200", "401", "422"),
+                responses.stream()
+                        .map(response -> response.responseCode())
+                        .collect(Collectors.toSet()));
+    }
+
     @Test
     void todoIdValidationResponseUsesSharedExample() {
         var response =

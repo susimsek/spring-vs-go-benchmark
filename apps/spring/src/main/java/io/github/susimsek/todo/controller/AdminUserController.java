@@ -4,7 +4,6 @@ import io.github.susimsek.todo.dto.UserSummary;
 import io.github.susimsek.todo.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
@@ -32,22 +31,20 @@ public class AdminUserController {
             operationId = "listUsers",
             summary = "List users",
             description = "Returns a zero-based page of users ordered by ID. Requires ROLE_ADMIN.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "User accounts."),
-        @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized"),
-        @ApiResponse(responseCode = "403", ref = "#/components/responses/Forbidden"),
-        @ApiResponse(
-                responseCode = "422",
-                description = "Invalid pagination parameters.",
-                content =
-                        @io.swagger.v3.oas.annotations.media.Content(
-                                mediaType = "application/problem+json",
-                                schema =
-                                        @io.swagger.v3.oas.annotations.media.Schema(
-                                                implementation =
-                                                        io.github.susimsek.todo.dto.ProblemDetails
-                                                                .class))),
-    })
+    @ApiResponse(responseCode = "200", description = "User accounts.")
+    @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
+    @ApiResponse(responseCode = "403", ref = "#/components/responses/Forbidden")
+    @ApiResponse(
+            responseCode = "422",
+            description = "Invalid pagination parameters.",
+            content =
+                    @io.swagger.v3.oas.annotations.media.Content(
+                            mediaType = "application/problem+json",
+                            schema =
+                                    @io.swagger.v3.oas.annotations.media.Schema(
+                                            implementation =
+                                                    io.github.susimsek.todo.dto.ProblemDetails
+                                                            .class)))
     public PagedModel<UserSummary> list(
             @RequestParam(defaultValue = "0")
                     @PositiveOrZero(message = "{validation.page}")

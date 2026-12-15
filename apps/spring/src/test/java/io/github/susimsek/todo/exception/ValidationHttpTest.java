@@ -320,7 +320,9 @@ class ValidationHttpTest {
     @RestController
     static class Endpoint {
         @PostMapping("/validation/login")
-        void login(@Valid @RequestBody LoginRequest input) {}
+        void login(@Valid @RequestBody LoginRequest input) {
+            // Validation is the behavior under test.
+        }
 
         @PostMapping("/validation/create")
         boolean create(@Valid @RequestBody CreateTodoRequest input) {
@@ -328,14 +330,19 @@ class ValidationHttpTest {
         }
 
         @GetMapping("/validation/page")
-        void page(@PositiveOrZero @RequestParam int page) {}
+        void page(@PositiveOrZero @RequestParam int page) {
+            // Validation is the behavior under test.
+        }
 
         @PutMapping("/validation/todo/{id}")
-        void putTodo(
-                @Positive @PathVariable long id, @Valid @RequestBody UpdateTodoRequest input) {}
+        void putTodo(@Positive @PathVariable long id, @Valid @RequestBody UpdateTodoRequest input) {
+            // Validation is the behavior under test.
+        }
 
         @PatchMapping("/validation/todo/{id}")
         void patchTodo(
-                @Positive @PathVariable long id, @Valid @RequestBody PatchTodoRequest input) {}
+                @Positive @PathVariable long id, @Valid @RequestBody PatchTodoRequest input) {
+            // Validation is the behavior under test.
+        }
     }
 }

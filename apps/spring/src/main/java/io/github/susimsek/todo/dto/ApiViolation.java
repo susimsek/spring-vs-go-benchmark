@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ElementKind;
 import jakarta.validation.Path;
+import java.io.Serializable;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.validation.FieldError;
 
@@ -28,7 +29,8 @@ public record ApiViolation(
                         description = "Localized validation message; English by default.",
                         example = "This field is required.",
                         requiredMode = Schema.RequiredMode.REQUIRED)
-                String message) {
+                String message)
+        implements Serializable {
 
     public static ApiViolation from(MessageSourceResolvable error, String defaultField) {
         String field =
