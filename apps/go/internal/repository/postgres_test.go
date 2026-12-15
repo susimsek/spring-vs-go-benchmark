@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/metric"
 )
 
 func TestNewPostgresRejectsInvalidPoolLimits(t *testing.T) {
@@ -58,5 +60,22 @@ func TestWarmConnectionsChecksDatabase(t *testing.T) {
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestPostgresPingFailsAfterClose(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	registration, err := otel.Meter("repository-test").RegisterCallback(func(context.Context, metric.Observer) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo.poolMetrics = registration
+	if err := repo.Ping(t.Context()); err != nil {
+		t.Fatalf("Ping() = %v", err)
+	}
+	mock.ExpectClose()
+	repo.Close()
+	if err := repo.Ping(t.Context()); err == nil {
+		t.Fatal("Ping() succeeded after Close()")
 	}
 }

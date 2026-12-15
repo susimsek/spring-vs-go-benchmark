@@ -102,6 +102,23 @@ func TestCreateRefreshTokenStoresDigest(t *testing.T) {
 	}
 }
 
+func TestRefreshTokenRevocationAndCleanupPropagateErrors(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	databaseError := errors.New("delete failed")
+	mock.ExpectBegin()
+	mock.ExpectExec(`DELETE FROM "refresh_token"`).WithArgs("digest").WillReturnError(databaseError)
+	mock.ExpectRollback()
+	if err := repo.RevokeRefreshToken(t.Context(), "digest"); !errors.Is(err, databaseError) {
+		t.Fatalf("revoke error = %v, want database error", err)
+	}
+	mock.ExpectBegin()
+	mock.ExpectExec(`DELETE FROM "refresh_token"`).WithArgs(sqlmock.AnyArg()).WillReturnError(databaseError)
+	mock.ExpectRollback()
+	if err := repo.CleanupRefreshTokens(t.Context()); !errors.Is(err, databaseError) {
+		t.Fatalf("cleanup error = %v, want database error", err)
+	}
+}
+
 func TestRefreshRotationReplacesHashAndReturnsUser(t *testing.T) {
 	repo, mock := mockPostgres(t)
 	userID := uuid.New()

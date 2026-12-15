@@ -26,6 +26,20 @@ func TestHealthcheckUsesConfiguredURLAndStatus(t *testing.T) {
 	}
 }
 
+func TestHealthcheckRejectsInvalidOrUnavailableEndpoint(t *testing.T) {
+	t.Setenv("HEALTHCHECK_URL", "://invalid")
+	if err := healthcheck(); err == nil {
+		t.Fatal("healthcheck accepted an invalid endpoint")
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	address := server.URL
+	server.Close()
+	t.Setenv("HEALTHCHECK_URL", address)
+	if err := healthcheck(); err == nil {
+		t.Fatal("healthcheck accepted an unavailable endpoint")
+	}
+}
+
 func TestStartupRejectsInvalidConfiguration(t *testing.T) {
 	t.Setenv("DB_POOL_MAX_CONNS", "invalid")
 	if err := run(); err == nil || !strings.Contains(err.Error(), "DB_POOL_MAX_CONNS") {
