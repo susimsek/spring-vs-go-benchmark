@@ -1,6 +1,11 @@
 # Spring vs Go Benchmark
 
 [![CI](https://github.com/susimsek/spring-vs-go-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/susimsek/spring-vs-go-benchmark/actions/workflows/ci.yml)
+Spring Boot: [![Spring Boot Coverage](https://sonarcloud.io/api/project_badges/measure?project=susimsek_spring-vs-go-benchmark-spring&metric=coverage&branch=main)](https://sonarcloud.io/summary/new_code?id=susimsek_spring-vs-go-benchmark-spring&branch=main)
+Go Fiber: [![Go Fiber Coverage](https://sonarcloud.io/api/project_badges/measure?project=susimsek_spring-vs-go-benchmark-go&metric=coverage&branch=main)](https://sonarcloud.io/summary/new_code?id=susimsek_spring-vs-go-benchmark-go&branch=main)
+[![Spring JVM Image Size](https://img.shields.io/docker/image-size/suayb/spring-vs-go-benchmark/spring-jvm?arch=amd64&label=Spring%20JVM%20Image%20Size)](https://hub.docker.com/r/suayb/spring-vs-go-benchmark)
+[![Spring Native Image Size](https://img.shields.io/docker/image-size/suayb/spring-vs-go-benchmark/spring-native?arch=amd64&label=Spring%20Native%20Image%20Size)](https://hub.docker.com/r/suayb/spring-vs-go-benchmark)
+[![Go Fiber Image Size](https://img.shields.io/docker/image-size/suayb/spring-vs-go-benchmark/go?arch=amd64&label=Go%20Fiber%20Image%20Size)](https://hub.docker.com/r/suayb/spring-vs-go-benchmark)
 [![Grafana](https://img.shields.io/badge/Grafana-Observability-F46800?logo=grafana&logoColor=white)](https://grafana.com/)
 [![Java](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![GraalVM](https://img.shields.io/badge/GraalVM-25-FF6600?logo=graalvm)](https://www.graalvm.org/)
