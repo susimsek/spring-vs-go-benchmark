@@ -30,10 +30,7 @@ func validationViolations(errs []error) []dto.APIViolation {
 		}
 		if detail.Message == validation.MsgUnexpectedProperty {
 			if unexpected == nil {
-				if field == "body" || field == "" {
-					field = "request"
-				}
-				violation := invalidViolation(field, "validation.unknownField")
+				violation := unknownFieldViolation(field)
 				unexpected = &violation
 			}
 			continue
@@ -44,6 +41,13 @@ func validationViolations(errs []error) []dto.APIViolation {
 		return []dto.APIViolation{*unexpected}
 	}
 	return violations
+}
+
+func unknownFieldViolation(field string) dto.APIViolation {
+	if field == "body" || field == "" {
+		field = "request"
+	}
+	return invalidViolation(field, "validation.unknownField")
 }
 
 func fieldViolation(field string, detail *huma.ErrorDetail) dto.APIViolation {

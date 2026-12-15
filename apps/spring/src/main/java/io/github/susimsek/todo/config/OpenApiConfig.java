@@ -25,7 +25,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
-    private static final String TODO_TITLE_FIELD = "title";
+    private static final String TITLE = "title";
 
     @Bean
     OpenAPI openApi() {
@@ -82,7 +82,7 @@ public class OpenApiConfig {
                         "CreateTitleValidation",
                         validationExample(
                                 "A todo field value fails validation",
-                                TODO_TITLE_FIELD,
+                                TITLE,
                                 "REQUIRED",
                                 "This field is required."))
                 .addExamples(
@@ -96,7 +96,7 @@ public class OpenApiConfig {
                         "PatchTitleValidation",
                         validationExample(
                                 "A patch field value fails validation",
-                                TODO_TITLE_FIELD,
+                                TITLE,
                                 ApiViolationCode.INVALID_VALUE.name(),
                                 "This field is required."))
                 .addResponses(
@@ -133,17 +133,20 @@ public class OpenApiConfig {
                 .description("validationError")
                 .value(
                         Map.of(
-                                "type", "about:blank",
-                                "title", "Unprocessable Content",
-                                "status", 422,
-                                "detail", "One or more fields failed validation.",
-                                "code", "VALIDATION_ERROR",
-                                "timestamp", "2026-12-10T18:30:00Z",
+                                "type",
+                                "about:blank",
+                                TITLE,
+                                "Unprocessable Content",
+                                "status",
+                                422,
+                                "detail",
+                                "One or more fields failed validation.",
+                                "code",
+                                "VALIDATION_ERROR",
+                                "timestamp",
+                                "2026-12-10T18:30:00Z",
                                 "violations",
-                                        List.of(
-                                                Map.of(
-                                                        "field", field, "code", code, "message",
-                                                        message))));
+                                List.of(Map.of("field", field, "code", code, "message", message))));
     }
 
     private ApiResponse problemResponse(String description) {

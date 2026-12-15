@@ -84,40 +84,44 @@ func assertAPIDocumentation(t *testing.T, app *fiber.App) {
 			t.Fatalf("GET %s returned an empty document", path)
 		}
 		if path == "/openapi.yaml" {
-			for _, expected := range []string{
-				"openapi: 3.1.0", "operationId: login", "operationId: patchTodo", "bearerAuth",
-				"application/json:", "application/problem+json:",
-				"LoginRequest", "CreateTodoRequest", "PatchTodoRequest", "tokenType:", "accessToken:", "expiresIn:",
-				"name: page", "name: size", "totalElements:", "totalPages:",
-				"type:", "code:", "timestamp:", `"422":`, "VALIDATION_ERROR",
-				"It is trimmed before validation and storage and must contain 1 to 200 Unicode code points; U+0000 is not allowed.",
-			} {
-				if !strings.Contains(string(body), expected) {
-					t.Errorf("generated OpenAPI document is missing %q", expected)
-				}
-			}
-			if strings.Contains(string(body), "messageKey:") || strings.Contains(string(body), "MessageKey:") {
-				t.Error("OpenAPI must not expose internal validation message keys")
-			}
-			if strings.Contains(string(body), "instance:") {
-				t.Error("OpenAPI must not expose a non-unique route path as a problem instance")
-			}
-			if strings.Contains(string(body), "application/octet-stream") {
-				t.Error("OpenAPI document exposes the raw-body adapter type as a content type")
-			}
-			for _, stale := range []string{"name: limit", "name: offset", "limit:", "offset:", "token_type:", "access_token:", "expires_in:"} {
-				if strings.Contains(string(body), stale) {
-					t.Errorf("OpenAPI document contains stale pagination field %q", stale)
-				}
-			}
-			for _, excluded := range []string{"/livez:", "/readyz:", "/metrics:"} {
-				if strings.Contains(string(body), excluded) {
-					t.Errorf("OpenAPI document should exclude Fiber observability route %q", excluded)
-				}
-			}
+			assertOpenAPISchema(t, body)
 		}
 	}
+}
 
+func assertOpenAPISchema(t *testing.T, body []byte) {
+	t.Helper()
+	for _, expected := range []string{
+		"openapi: 3.1.0", "operationId: login", "operationId: patchTodo", "bearerAuth",
+		"application/json:", "application/problem+json:",
+		"LoginRequest", "CreateTodoRequest", "PatchTodoRequest", "tokenType:", "accessToken:", "expiresIn:",
+		"name: page", "name: size", "totalElements:", "totalPages:",
+		"type:", "code:", "timestamp:", `"422":`, "VALIDATION_ERROR",
+		"It is trimmed before validation and storage and must contain 1 to 200 Unicode code points; U+0000 is not allowed.",
+	} {
+		if !strings.Contains(string(body), expected) {
+			t.Errorf("generated OpenAPI document is missing %q", expected)
+		}
+	}
+	if strings.Contains(string(body), "messageKey:") || strings.Contains(string(body), "MessageKey:") {
+		t.Error("OpenAPI must not expose internal validation message keys")
+	}
+	if strings.Contains(string(body), "instance:") {
+		t.Error("OpenAPI must not expose a non-unique route path as a problem instance")
+	}
+	if strings.Contains(string(body), "application/octet-stream") {
+		t.Error("OpenAPI document exposes the raw-body adapter type as a content type")
+	}
+	for _, stale := range []string{"name: limit", "name: offset", "limit:", "offset:", "token_type:", "access_token:", "expires_in:"} {
+		if strings.Contains(string(body), stale) {
+			t.Errorf("OpenAPI document contains stale pagination field %q", stale)
+		}
+	}
+	for _, excluded := range []string{"/livez:", "/readyz:", "/metrics:"} {
+		if strings.Contains(string(body), excluded) {
+			t.Errorf("OpenAPI document should exclude Fiber observability route %q", excluded)
+		}
+	}
 }
 
 func TestFiberErrorHandlerPreservesStatusAndProblemCode(t *testing.T) {

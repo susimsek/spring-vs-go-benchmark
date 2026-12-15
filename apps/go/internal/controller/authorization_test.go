@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/susimsek/todo-api/internal/dto"
@@ -102,21 +103,7 @@ func TestAdminAuthorization(t *testing.T) {
 		{"admin", admin, http.StatusOK},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			headers := map[string]string{}
-			if tc.token != "" {
-				headers["Authorization"] = "Bearer " + tc.token
-			}
-			response := fiberRequest(t, app, http.MethodGet, "/api/admin/users", nil, headers)
-			defer func() { _ = response.Body.Close() }()
-			if response.StatusCode != tc.status {
-				t.Fatalf("status = %d, want %d", response.StatusCode, tc.status)
-			}
-			if tc.status == http.StatusForbidden && !strings.Contains(response.Header.Get("WWW-Authenticate"), `error="insufficient_scope"`) {
-				t.Error("403 response lacks insufficient_scope Bearer challenge")
-			}
-			if tc.status == http.StatusOK {
-				assertAdminUsersPage(t, response)
-			}
+			assertAdminAuthorization(t, app, tc.token, tc.status)
 		})
 	}
 	adminHeader := map[string]string{"Authorization": "Bearer " + admin}
@@ -141,6 +128,25 @@ func TestAdminAuthorization(t *testing.T) {
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusUnprocessableEntity {
 		t.Fatalf("role-free token cannot use regular routes: %d", response.StatusCode)
+	}
+}
+
+func assertAdminAuthorization(t *testing.T, app *fiber.App, token string, status int) {
+	t.Helper()
+	headers := map[string]string{}
+	if token != "" {
+		headers["Authorization"] = "Bearer " + token
+	}
+	response := fiberRequest(t, app, http.MethodGet, "/api/admin/users", nil, headers)
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != status {
+		t.Fatalf("status = %d, want %d", response.StatusCode, status)
+	}
+	if status == http.StatusForbidden && !strings.Contains(response.Header.Get("WWW-Authenticate"), `error="insufficient_scope"`) {
+		t.Error("403 response lacks insufficient_scope Bearer challenge")
+	}
+	if status == http.StatusOK {
+		assertAdminUsersPage(t, response)
 	}
 }
 

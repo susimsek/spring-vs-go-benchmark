@@ -136,6 +136,23 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void returnValueValidationRemainsAServerError() {
+        var exception = mock(HandlerMethodValidationException.class);
+        when(exception.isForReturnValue()).thenReturn(true);
+        when(exception.updateAndGetBody(
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+        var response =
+                handler()
+                        .handleHandlerMethodValidationException(
+                                exception,
+                                HttpHeaders.EMPTY,
+                                HttpStatus.INTERNAL_SERVER_ERROR,
+                                new ServletWebRequest(new MockHttpServletRequest()));
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+    }
+
+    @Test
     void unknownHttpStatusesReceiveStableProblemCodes() {
         var handler = handler();
         var request = new ServletWebRequest(new MockHttpServletRequest());

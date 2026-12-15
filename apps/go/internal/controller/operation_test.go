@@ -330,10 +330,11 @@ func TestGeneratedErrorResponsesUseProblemDetails(t *testing.T) {
 	server.Handler()
 	list := server.api.OpenAPI().Paths["/api/todos"].Get
 	for _, param := range list.Parameters {
-		if param.Name == "page" || param.Name == "size" {
-			if param.Schema == nil || param.Schema.Type != "integer" || param.Schema.Minimum == nil || (param.Name == "size" && param.Schema.Maximum == nil) {
-				t.Errorf("%s has invalid integer schema: %+v", param.Name, param.Schema)
-			}
+		if param.Name != "page" && param.Name != "size" {
+			continue
+		}
+		if param.Schema == nil || param.Schema.Type != "integer" || param.Schema.Minimum == nil || (param.Name == "size" && param.Schema.Maximum == nil) {
+			t.Errorf("%s has invalid integer schema: %+v", param.Name, param.Schema)
 		}
 	}
 	operation := server.api.OpenAPI().Paths["/api/auth/login"].Post
