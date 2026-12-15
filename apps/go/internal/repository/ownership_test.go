@@ -51,3 +51,40 @@ func TestTodoQueriesKeepZeroUserIDInOwnershipFilter(t *testing.T) {
 		})
 	}
 }
+
+func TestTodoListFiltersByOwnerAndOptionalCompletion(t *testing.T) {
+	db, err := gorm.Open(postgres.New(postgres.Config{DSN: "host=localhost user=unused dbname=unused sslmode=disable"}),
+		&gorm.Config{DryRun: true, DisableAutomaticPing: true, SkipDefaultTransaction: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var query string
+	var args []any
+	if err := db.Callback().Query().After("gorm:query").Register("test:capture-list", func(tx *gorm.DB) {
+		query, args = tx.Statement.SQL.String(), tx.Statement.Vars
+	}); err != nil {
+		t.Fatal(err)
+	}
+	completed := true
+	owner := uuid.New()
+	for _, tc := range []struct {
+		name      string
+		completed *bool
+	}{
+		{"all", nil},
+		{"completed", &completed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			items, total, err := (&Postgres{db: db}).ListTodos(t.Context(), owner, 0, 20, tc.completed)
+			if err != nil || len(items) != 0 || total != 0 {
+				t.Fatalf("ListTodos() = %v, %d, %v", items, total, err)
+			}
+			if !strings.Contains(query, "user_id =") || len(args) == 0 || args[0] != owner {
+				t.Fatalf("missing owner condition: %s %v", query, args)
+			}
+			if strings.Contains(query, "completed =") != (tc.completed != nil) {
+				t.Fatalf("unexpected completion filter: %s", query)
+			}
+		})
+	}
+}

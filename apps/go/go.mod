@@ -3,6 +3,7 @@ module github.com/susimsek/todo-api
 go 1.27.5
 
 require (
+	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/XSAM/otelsql v0.44.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/dgraph-io/ristretto/v2 v2.4.2

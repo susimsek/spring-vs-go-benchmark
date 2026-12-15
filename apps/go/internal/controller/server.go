@@ -25,6 +25,11 @@ type Server struct {
 
 type userIDContextKey struct{}
 
+const (
+	todoIDPath       = "/api/todos/{id}"
+	authAllowMethods = "POST,OPTIONS"
+)
+
 func init() {
 	// Match Spring/Jackson's case-sensitive request property names.
 	huma.ValidateStrictCasing = true
@@ -154,7 +159,7 @@ func (s *Server) Handler() *fiber.App {
 	getOperation := withSecurity(operation(
 		"getTodo",
 		http.MethodGet,
-		"/api/todos/{id}",
+		todoIDPath,
 		"Todos",
 		"Get a todo",
 		"Returns a todo owned by the authenticated user.",
@@ -166,7 +171,7 @@ func (s *Server) Handler() *fiber.App {
 	})
 
 	updateOperation := withSecurity(operation(
-		"updateTodo", http.MethodPut, "/api/todos/{id}", "Todos", "Replace a todo",
+		"updateTodo", http.MethodPut, todoIDPath, "Todos", "Replace a todo",
 		"Replaces the title and completion state of a todo owned by the authenticated user. Both fields are required.",
 		http.StatusBadRequest, http.StatusUnauthorized, http.StatusNotFound,
 	))
@@ -175,7 +180,7 @@ func (s *Server) Handler() *fiber.App {
 	patchOperation := withSecurity(operation(
 		"patchTodo",
 		http.MethodPatch,
-		"/api/todos/{id}",
+		todoIDPath,
 		"Todos",
 		"Update a todo",
 		"Updates supplied fields of a todo owned by the authenticated user. Omitted or null fields remain unchanged; an empty update is rejected.",
@@ -189,7 +194,7 @@ func (s *Server) Handler() *fiber.App {
 	deleteOperation := withSecurity(operation(
 		"deleteTodo",
 		http.MethodDelete,
-		"/api/todos/{id}",
+		todoIDPath,
 		"Todos",
 		"Delete a todo",
 		"Deletes a todo owned by the authenticated user.",
@@ -225,15 +230,15 @@ func (s *Server) Handler() *fiber.App {
 		return c.Send(nil)
 	})
 	app.Options("/api/auth/refresh", func(c fiber.Ctx) error {
-		c.Set(fiber.HeaderAllow, "POST,OPTIONS")
+		c.Set(fiber.HeaderAllow, authAllowMethods)
 		return c.Send(nil)
 	})
 	app.Options("/api/auth/logout", func(c fiber.Ctx) error {
-		c.Set(fiber.HeaderAllow, "POST,OPTIONS")
+		c.Set(fiber.HeaderAllow, authAllowMethods)
 		return c.SendStatus(http.StatusOK)
 	})
 	app.Options("/api/auth/login", func(c fiber.Ctx) error {
-		c.Set(fiber.HeaderAllow, "POST,OPTIONS")
+		c.Set(fiber.HeaderAllow, authAllowMethods)
 		return c.Send(nil)
 	})
 	app.Options("/api/admin/users", func(c fiber.Ctx) error {
