@@ -147,6 +147,35 @@ func TestRefreshRotationRejectsConcurrentReplacement(t *testing.T) {
 	}
 }
 
+func TestRefreshRotationPropagatesStorageFailure(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	databaseError := errors.New("refresh lookup failed")
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT .* FROM "refresh_token"`).
+		WithArgs("old-hash", sqlmock.AnyArg(), 1).WillReturnError(databaseError)
+	mock.ExpectRollback()
+	if _, err := repo.RotateRefreshToken(t.Context(), "old-hash", "new-hash", time.Hour); !errors.Is(err, databaseError) {
+		t.Fatalf("rotation error = %v, want database error", err)
+	}
+}
+
+func TestRefreshRotationRejectsTokenWithMissingUser(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	userID := uuid.New()
+	now := time.Now()
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT .* FROM "refresh_token"`).
+		WithArgs("old-hash", sqlmock.AnyArg(), 1).
+		WillReturnRows(sqlmock.NewRows([]string{"token_hash", "user_id", "created_at", "expires_at"}).
+			AddRow("old-hash", userID.String(), now, now.Add(time.Hour)))
+	mock.ExpectQuery(`SELECT .* FROM "app_user"`).WithArgs(userID.String(), 1).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "username"}))
+	mock.ExpectRollback()
+	if _, err := repo.RotateRefreshToken(t.Context(), "old-hash", "new-hash", time.Hour); !errors.Is(err, entity.ErrInvalidRefreshToken) {
+		t.Fatalf("rotation error = %v, want invalid refresh token", err)
+	}
+}
+
 func TestTodoDeletePropagatesDatabaseFailure(t *testing.T) {
 	repo, mock := mockPostgres(t)
 	owner := uuid.New()
