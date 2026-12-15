@@ -38,6 +38,13 @@ func TestNewPostgresRejectsInvalidDatabaseURL(t *testing.T) {
 	}
 }
 
+func TestNewPostgresRejectsInvalidURLDuringPrewarm(t *testing.T) {
+	_, err := NewPostgres(t.Context(), "postgres://%invalid", 2, 1)
+	if err == nil || !strings.Contains(err.Error(), "prewarm PostgreSQL connection pool") {
+		t.Fatalf("NewPostgres() error = %v, want prewarm connection error", err)
+	}
+}
+
 func TestWarmConnectionsChecksDatabase(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.MonitorPingsOption(true))
 	if err != nil {

@@ -49,3 +49,12 @@ func TestProblemForRequestErrorUsesSpecificCodeAndRejectsNullBody(t *testing.T) 
 		t.Fatalf("mapped problem = %+v, want unauthorized", problem)
 	}
 }
+
+func TestErrorStatusRecognizesHumaAndUnexpectedErrors(t *testing.T) {
+	if status := errorStatus(huma.Error400BadRequest("bad request")); status != http.StatusBadRequest {
+		t.Fatalf("Huma error status = %d, want 400", status)
+	}
+	if status := errorStatus(errors.New("unexpected")); status != http.StatusInternalServerError {
+		t.Fatalf("unexpected error status = %d, want 500", status)
+	}
+}

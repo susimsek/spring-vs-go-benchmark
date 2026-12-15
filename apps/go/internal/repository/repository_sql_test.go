@@ -205,6 +205,46 @@ func TestRefreshRotationRejectsTokenWithMissingUser(t *testing.T) {
 	}
 }
 
+func TestRefreshRotationRollsBackWhenUserLookupFails(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	userID := uuid.New()
+	now := time.Now()
+	databaseError := errors.New("user query failed")
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT .* FROM "refresh_token"`).
+		WithArgs("old-hash", sqlmock.AnyArg(), 1).
+		WillReturnRows(sqlmock.NewRows([]string{"token_hash", "user_id", "created_at", "expires_at"}).
+			AddRow("old-hash", userID.String(), now, now.Add(time.Hour)))
+	mock.ExpectQuery(`SELECT .* FROM "app_user"`).WithArgs(userID.String(), 1).WillReturnError(databaseError)
+	mock.ExpectRollback()
+	if _, err := repo.RotateRefreshToken(t.Context(), "old-hash", "new-hash", time.Hour); !errors.Is(err, databaseError) {
+		t.Fatalf("rotation error = %v, want database error", err)
+	}
+}
+
+func TestRefreshRotationRollsBackWhenUpdateFails(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	userID := uuid.New()
+	now := time.Now()
+	databaseError := errors.New("token update failed")
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT .* FROM "refresh_token"`).
+		WithArgs("old-hash", sqlmock.AnyArg(), 1).
+		WillReturnRows(sqlmock.NewRows([]string{"token_hash", "user_id", "created_at", "expires_at"}).
+			AddRow("old-hash", userID.String(), now, now.Add(time.Hour)))
+	mock.ExpectQuery(`SELECT .* FROM "app_user"`).WithArgs(userID.String(), 1).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "username"}).AddRow(userID.String(), "alice"))
+	mock.ExpectQuery(`SELECT .* FROM "app_user_authority"`).WithArgs(userID.String()).
+		WillReturnRows(sqlmock.NewRows([]string{"user_id", "authority_name"}))
+	mock.ExpectExec(`UPDATE "refresh_token" SET`).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), "new-hash", "old-hash", sqlmock.AnyArg()).
+		WillReturnError(databaseError)
+	mock.ExpectRollback()
+	if _, err := repo.RotateRefreshToken(t.Context(), "old-hash", "new-hash", time.Hour); !errors.Is(err, databaseError) {
+		t.Fatalf("rotation error = %v, want database error", err)
+	}
+}
+
 func TestTodoDeletePropagatesDatabaseFailure(t *testing.T) {
 	repo, mock := mockPostgres(t)
 	owner := uuid.New()
@@ -262,6 +302,32 @@ func TestPatchTodoRejectsMissingUpdatedRow(t *testing.T) {
 	title := "After"
 	if _, err := repo.PatchTodo(t.Context(), owner, 42, &title, nil); !errors.Is(err, entity.ErrNotFound) {
 		t.Fatalf("PatchTodo() error = %v, want not found", err)
+	}
+}
+
+func TestPatchTodoUpdatesCompletionAndPropagatesWriteFailure(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	owner := uuid.New()
+	databaseError := errors.New("update failed")
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT .* FROM "todo"`).WithArgs(int64(42), owner.String(), 1).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "title", "completed"}).AddRow(42, owner.String(), "Before", false))
+	mock.ExpectExec(`UPDATE "todo" SET`).WillReturnError(databaseError)
+	mock.ExpectRollback()
+	completed := true
+	if _, err := repo.PatchTodo(t.Context(), owner, 42, nil, &completed); !errors.Is(err, databaseError) {
+		t.Fatalf("PatchTodo() error = %v, want database error", err)
+	}
+}
+
+func TestDeleteTodoSucceedsForOwnedRow(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	owner := uuid.New()
+	mock.ExpectBegin()
+	mock.ExpectExec(`DELETE FROM "todo"`).WithArgs(int64(42), owner.String()).WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
+	if err := repo.DeleteTodo(t.Context(), owner, 42); err != nil {
+		t.Fatalf("DeleteTodo() error = %v", err)
 	}
 }
 
@@ -323,5 +389,20 @@ func TestListUsersPropagatesCountError(t *testing.T) {
 	mock.ExpectQuery(`SELECT count\(\*\) FROM "app_user"`).WillReturnError(databaseError)
 	if _, _, err := repo.ListUsers(t.Context(), 0, 1); !errors.Is(err, databaseError) {
 		t.Fatalf("ListUsers() error = %v, want count error", err)
+	}
+}
+
+func TestListUsersHandlesShortPageAndQueryFailure(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	mock.ExpectQuery(`SELECT .* FROM "app_user"`).WithArgs(20).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "username"}))
+	users, total, err := repo.ListUsers(t.Context(), 0, 20)
+	if err != nil || len(users) != 0 || total != 0 {
+		t.Fatalf("ListUsers() = %v, %d, %v", users, total, err)
+	}
+	databaseError := errors.New("query failed")
+	mock.ExpectQuery(`SELECT .* FROM "app_user"`).WithArgs(20).WillReturnError(databaseError)
+	if _, _, err := repo.ListUsers(t.Context(), 0, 20); !errors.Is(err, databaseError) {
+		t.Fatalf("ListUsers() error = %v, want query error", err)
 	}
 }
