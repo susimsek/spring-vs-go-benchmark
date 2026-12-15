@@ -1,8 +1,10 @@
 # Spring vs Go Benchmark
 
 [![CI](https://github.com/susimsek/spring-vs-go-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/susimsek/spring-vs-go-benchmark/actions/workflows/ci.yml)
-Spring Boot: [![Spring Boot Coverage](https://sonarcloud.io/api/project_badges/measure?project=susimsek_spring-vs-go-benchmark-spring&metric=coverage&branch=main)](https://sonarcloud.io/summary/new_code?id=susimsek_spring-vs-go-benchmark-spring&branch=main)
-Go Fiber: [![Go Fiber Coverage](https://sonarcloud.io/api/project_badges/measure?project=susimsek_spring-vs-go-benchmark-go&metric=coverage&branch=main)](https://sonarcloud.io/summary/new_code?id=susimsek_spring-vs-go-benchmark-go&branch=main)
+[![Spring Boot Quality Gate](https://img.shields.io/sonar/quality_gate/susimsek_spring-vs-go-benchmark-spring?server=https%3A%2F%2Fsonarcloud.io&label=Spring%20Boot%20Quality%20Gate)](https://sonarcloud.io/summary/new_code?id=susimsek_spring-vs-go-benchmark-spring&branch=main)
+[![Spring Boot Coverage](https://img.shields.io/sonar/coverage/susimsek_spring-vs-go-benchmark-spring?server=https%3A%2F%2Fsonarcloud.io&label=Spring%20Boot%20Coverage)](https://sonarcloud.io/summary/new_code?id=susimsek_spring-vs-go-benchmark-spring&branch=main)
+[![Go Fiber Quality Gate](https://img.shields.io/sonar/quality_gate/susimsek_spring-vs-go-benchmark-go?server=https%3A%2F%2Fsonarcloud.io&label=Go%20Fiber%20Quality%20Gate)](https://sonarcloud.io/summary/new_code?id=susimsek_spring-vs-go-benchmark-go&branch=main)
+[![Go Fiber Coverage](https://img.shields.io/sonar/coverage/susimsek_spring-vs-go-benchmark-go?server=https%3A%2F%2Fsonarcloud.io&label=Go%20Fiber%20Coverage)](https://sonarcloud.io/summary/new_code?id=susimsek_spring-vs-go-benchmark-go&branch=main)
 [![Spring JVM Image Size](https://img.shields.io/docker/image-size/suayb/spring-vs-go-benchmark/spring-jvm?arch=amd64&label=Spring%20JVM%20Image%20Size)](https://hub.docker.com/r/suayb/spring-vs-go-benchmark)
 [![Spring Native Image Size](https://img.shields.io/docker/image-size/suayb/spring-vs-go-benchmark/spring-native?arch=amd64&label=Spring%20Native%20Image%20Size)](https://hub.docker.com/r/suayb/spring-vs-go-benchmark)
 [![Go Fiber Image Size](https://img.shields.io/docker/image-size/suayb/spring-vs-go-benchmark/go?arch=amd64&label=Go%20Fiber%20Image%20Size)](https://hub.docker.com/r/suayb/spring-vs-go-benchmark)
