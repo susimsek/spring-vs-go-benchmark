@@ -47,3 +47,12 @@ func TestStartupRejectsInvalidDatabasePool(t *testing.T) {
 		t.Fatalf("run error = %v, want invalid pool maximum", err)
 	}
 }
+
+func TestStartupRejectsInvalidDatabaseURL(t *testing.T) {
+	t.Setenv("JWT_SECRET", "0123456789abcdef0123456789abcdef")
+	t.Setenv("DATABASE_URL", "postgres://%invalid")
+	t.Setenv("DB_POOL_MIN_CONNS", "0")
+	if err := run(); err == nil || !strings.Contains(err.Error(), "connect to PostgreSQL") {
+		t.Fatalf("run error = %v, want database connection error", err)
+	}
+}

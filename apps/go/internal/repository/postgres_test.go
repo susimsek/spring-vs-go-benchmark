@@ -29,6 +29,13 @@ func TestNewPostgresRejectsInvalidPoolLimits(t *testing.T) {
 	}
 }
 
+func TestNewPostgresRejectsInvalidDatabaseURL(t *testing.T) {
+	_, err := NewPostgres(t.Context(), "postgres://%invalid", 1, 0)
+	if err == nil || !strings.Contains(err.Error(), "connect to PostgreSQL") {
+		t.Fatalf("NewPostgres() error = %v, want connection error", err)
+	}
+}
+
 func TestWarmConnectionsChecksDatabase(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.MonitorPingsOption(true))
 	if err != nil {
