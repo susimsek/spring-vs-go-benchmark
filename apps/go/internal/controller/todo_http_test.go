@@ -30,6 +30,41 @@ type todoUpdateRepository struct {
 	lastCompleted *bool
 }
 
+type todoListRepository struct {
+	service.Repository
+	completed *bool
+}
+
+func (r *todoListRepository) ListTodos(_ context.Context, owner uuid.UUID, _, _ int64, completed *bool) ([]entity.Todo, int64, error) {
+	if owner != testUserID {
+		return nil, 0, entity.ErrNotFound
+	}
+	r.completed = completed
+	return []entity.Todo{{ID: 42, UserID: owner, Title: "Done", Completed: true}}, 1, nil
+}
+
+func TestListTodosAppliesCompletionFilter(t *testing.T) {
+	manager, err := security.NewManager("0123456789abcdef0123456789abcdef", testIssuer, 1800, 604800)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repository := &todoListRepository{}
+	app := NewServer(service.New(repository, manager), manager).Handler()
+	token, err := manager.Issue(testUserID, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	response := fiberRequest(t, app, http.MethodGet, "/api/todos?completed=true", nil, map[string]string{"Authorization": "Bearer " + token})
+	defer func() { _ = response.Body.Close() }()
+	var page dto.TodoPageResponse
+	if err := json.NewDecoder(response.Body).Decode(&page); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusOK || repository.completed == nil || !*repository.completed || len(page.Content) != 1 || page.Page.TotalElements != 1 {
+		t.Fatalf("GET todos status = %d, completed = %v, page = %+v", response.StatusCode, repository.completed, page)
+	}
+}
+
 func (r *todoUpdateRepository) PatchTodo(_ context.Context, owner uuid.UUID, id int64, title *string, completed *bool) (entity.Todo, error) {
 	if owner != testUserID || id != 42 {
 		return entity.Todo{}, entity.ErrNotFound
