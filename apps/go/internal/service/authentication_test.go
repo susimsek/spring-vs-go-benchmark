@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/susimsek/todo-api/internal/dto"
@@ -17,6 +18,93 @@ type loginRepository struct {
 	user      entity.User
 	lookupCtx context.Context
 	stored    bool
+}
+
+type authRepository struct {
+	Repository
+	user      entity.User
+	lookupErr error
+	storeErr  error
+	rotateErr error
+	revokeErr error
+	revoked   string
+}
+
+func (r *authRepository) UserByUsername(context.Context, string) (entity.User, error) {
+	return r.user, r.lookupErr
+}
+
+func (r *authRepository) CreateRefreshToken(context.Context, entity.RefreshToken) error {
+	return r.storeErr
+}
+
+func (r *authRepository) RotateRefreshToken(context.Context, string, string, time.Duration) (entity.User, error) {
+	return r.user, r.rotateErr
+}
+
+func (r *authRepository) RevokeRefreshToken(_ context.Context, hash string) error {
+	r.revoked = hash
+	return r.revokeErr
+}
+
+func TestAuthenticationFailurePaths(t *testing.T) {
+	manager, err := security.NewManager("0123456789abcdef0123456789abcdef", "test", 1800, 604800)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dbErr := errors.New("database unavailable")
+	cases := []struct {
+		name       string
+		repository authRepository
+		request    dto.LoginRequest
+		want       error
+	}{
+		{"invalid username", authRepository{}, dto.LoginRequest{Username: "a\x00b", Password: "password"}, ErrInvalidInput},
+		{"password too long", authRepository{}, dto.LoginRequest{Username: "user", Password: string(make([]byte, 73))}, ErrInvalidInput},
+		{"unknown user", authRepository{lookupErr: entity.ErrNotFound}, dto.LoginRequest{Username: "user", Password: "password"}, ErrUnauthorized},
+		{"lookup failed", authRepository{lookupErr: dbErr}, dto.LoginRequest{Username: "user", Password: "password"}, dbErr},
+		{"wrong password", authRepository{user: entity.User{PasswordHash: string(hash)}}, dto.LoginRequest{Username: "user", Password: "wrong"}, ErrUnauthorized},
+		{"store failed", authRepository{user: entity.User{ID: uuid.New(), PasswordHash: string(hash)}, storeErr: dbErr}, dto.LoginRequest{Username: "user", Password: "password"}, dbErr},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := New(&tc.repository, manager).Login(t.Context(), tc.request)
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestRefreshAndLogout(t *testing.T) {
+	manager, err := security.NewManager("0123456789abcdef0123456789abcdef", "test", 1800, 604800)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repository := &authRepository{user: entity.User{ID: uuid.New()}}
+	app := New(repository, manager)
+	response, err := app.Refresh(t.Context(), dto.RefreshRequest{RefreshToken: "old"})
+	if err != nil || response.AccessToken == "" || response.RefreshToken == "" || response.RefreshToken == "old" {
+		t.Fatalf("refresh failed: %v", err)
+	}
+	if err := app.Logout(t.Context(), dto.RefreshRequest{RefreshToken: response.RefreshToken}); err != nil {
+		t.Fatal(err)
+	}
+	if repository.revoked != hashRefreshToken(response.RefreshToken) {
+		t.Fatal("logout must revoke the token hash")
+	}
+	repository.rotateErr = entity.ErrInvalidRefreshToken
+	if _, err := app.Refresh(t.Context(), dto.RefreshRequest{RefreshToken: "old"}); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("invalid refresh: %v", err)
+	}
+	repository.revokeErr = errors.New("database unavailable")
+	if err := app.Logout(t.Context(), dto.RefreshRequest{RefreshToken: "old"}); !errors.Is(err, repository.revokeErr) {
+		t.Fatalf("revoke error: %v", err)
+	}
 }
 
 func (r *loginRepository) UserByUsername(ctx context.Context, _ string) (entity.User, error) {

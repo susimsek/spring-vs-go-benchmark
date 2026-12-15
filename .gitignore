@@ -12,4 +12,5 @@ metrics-activity.log
 *.iprof
 *.prof
 *.profraw
+apps/go/coverage.out
 apps/spring/pgo/default.iprof

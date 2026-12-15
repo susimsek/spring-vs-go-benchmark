@@ -95,6 +95,7 @@ The Spring Boot and Go implementations share these conventions:
 - All candidates use the same PostgreSQL schema and seed data. Spring JVM and Native share the same Java source.
 - Springdoc and Huma generate the OpenAPI documentation.
 - Both applications export telemetry over OTLP. The [observability guide](infra/observability/README.md) covers dashboards and the local LGTM setup.
+- SonarCloud analyzes Spring and Go as separate projects using their `sonar-project.properties` files. CI requires a `SONAR_TOKEN` with access to both projects.
 - Compose pulls published images. After creating `.env`, run `docker compose pull`, then `docker compose --profile spring-jvm up -d` (or select `spring-native` or `go`). Run k6 with `docker compose --profile load run --rm k6`.
 
 ## Helm
