@@ -32,3 +32,18 @@ func TestStartupRejectsInvalidConfiguration(t *testing.T) {
 		t.Fatalf("run error = %v, want invalid pool configuration", err)
 	}
 }
+
+func TestStartupRejectsInvalidJWTSecret(t *testing.T) {
+	t.Setenv("JWT_SECRET", "short")
+	if err := run(); err == nil || !strings.Contains(err.Error(), "JWT_SECRET") {
+		t.Fatalf("run error = %v, want invalid JWT secret", err)
+	}
+}
+
+func TestStartupRejectsInvalidDatabasePool(t *testing.T) {
+	t.Setenv("JWT_SECRET", "0123456789abcdef0123456789abcdef")
+	t.Setenv("DB_POOL_MAX_CONNS", "0")
+	if err := run(); err == nil || !strings.Contains(err.Error(), "DB_POOL_MAX_CONNS") {
+		t.Fatalf("run error = %v, want invalid pool maximum", err)
+	}
+}
