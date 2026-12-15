@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,6 +22,53 @@ func (todoLookupRepository) TodoByID(_ context.Context, owner uuid.UUID, id int6
 		return entity.Todo{}, entity.ErrNotFound
 	}
 	return entity.Todo{ID: id, UserID: owner, Title: "Read the docs"}, nil
+}
+
+type todoUpdateRepository struct {
+	service.Repository
+	lastTitle     *string
+	lastCompleted *bool
+}
+
+func (r *todoUpdateRepository) PatchTodo(_ context.Context, owner uuid.UUID, id int64, title *string, completed *bool) (entity.Todo, error) {
+	if owner != testUserID || id != 42 {
+		return entity.Todo{}, entity.ErrNotFound
+	}
+	r.lastTitle, r.lastCompleted = title, completed
+	todo := entity.Todo{ID: id, UserID: owner, Title: "Existing"}
+	if title != nil {
+		todo.Title = *title
+	}
+	if completed != nil {
+		todo.Completed = *completed
+	}
+	return todo, nil
+}
+
+func TestPutAndPatchTodoApplyRequestedFields(t *testing.T) {
+	manager, err := security.NewManager("0123456789abcdef0123456789abcdef", testIssuer, 1800, 604800)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := &todoUpdateRepository{}
+	app := NewServer(service.New(repo, manager), manager).Handler()
+	token, err := manager.Issue(testUserID, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	headers := map[string]string{"Authorization": "Bearer " + token, "Content-Type": "application/json"}
+	response := fiberRequest(t, app, http.MethodPatch, "/api/todos/42", strings.NewReader(`{"completed":true}`), headers)
+	if response.StatusCode != http.StatusOK || repo.lastTitle != nil || repo.lastCompleted == nil || !*repo.lastCompleted {
+		t.Fatalf("PATCH status = %d, title = %v, completed = %v", response.StatusCode, repo.lastTitle, repo.lastCompleted)
+	}
+	_ = response.Body.Close()
+	response = fiberRequest(t, app, http.MethodPut, "/api/todos/42", strings.NewReader(`{"title":"Updated","completed":false}`), headers)
+	if response.StatusCode != http.StatusOK || repo.lastTitle == nil || *repo.lastTitle != "Updated" || repo.lastCompleted == nil || *repo.lastCompleted {
+		t.Fatalf("PUT status = %d, title = %v, completed = %v", response.StatusCode, repo.lastTitle, repo.lastCompleted)
+	}
+	_ = response.Body.Close()
+	response = fiberRequest(t, app, http.MethodPatch, "/api/todos/43", strings.NewReader(`{"completed":true}`), headers)
+	assertProblem(t, response, http.StatusNotFound, dto.APIErrorCodeNotFound)
 }
 
 func TestGetTodoRequiresOwnershipAndReturnsNotFound(t *testing.T) {
