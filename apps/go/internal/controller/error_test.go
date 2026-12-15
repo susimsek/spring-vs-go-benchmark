@@ -38,6 +38,13 @@ func TestMapApplicationErrorKeepsValidationDetails(t *testing.T) {
 	}
 }
 
+func TestAPIErrorMessageUsesCodeDetail(t *testing.T) {
+	err := newAPIError(dto.APIErrorCodeUnauthorized)
+	if err.Error() != dto.APIErrorCodeUnauthorized.Detail() {
+		t.Fatalf("error = %q, want %q", err.Error(), dto.APIErrorCodeUnauthorized.Detail())
+	}
+}
+
 func TestProblemForRequestErrorUsesSpecificCodeAndRejectsNullBody(t *testing.T) {
 	nullBody := &huma.ErrorDetail{Location: "body", Message: validation.MsgExpectedObject, Value: nil}
 	problem := problemForRequestError(http.StatusUnprocessableEntity, nullBody)
