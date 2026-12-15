@@ -52,6 +52,8 @@ Compressed Linux/amd64 Docker Hub download sizes were checked on December 14, 20
 | Connection pool | HikariCP | HikariCP | database/sql |
 | Cache | Caffeine | Caffeine | Ristretto |
 | Telemetry | OpenTelemetry (OTLP) | OpenTelemetry (OTLP) | OpenTelemetry (OTLP) |
+| Linter | Checkstyle | Checkstyle | GolangCI-Lint |
+| Code quality | SonarCloud | SonarCloud | SonarCloud |
 
 ## Method
 
