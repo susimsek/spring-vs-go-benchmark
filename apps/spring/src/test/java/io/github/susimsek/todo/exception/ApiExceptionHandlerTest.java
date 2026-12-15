@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
+import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.TypeMismatchException;
@@ -12,6 +15,7 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -96,4 +100,45 @@ class ApiExceptionHandlerTest {
                                 new ServletWebRequest(new MockHttpServletRequest()));
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, response.getStatusCode());
     }
+
+    @Test
+    void unknownHttpStatusesReceiveStableProblemCodes() {
+        var handler = handler();
+        var request = new ServletWebRequest(new MockHttpServletRequest());
+        for (var testCase : List.of(HttpStatusCode.valueOf(409), HttpStatusCode.valueOf(499))) {
+            var response =
+                    handler.createResponseEntity(
+                            ProblemDetail.forStatus(testCase),
+                            HttpHeaders.EMPTY,
+                            testCase,
+                            request);
+            var problem = (ProblemDetail) response.getBody();
+            assertEquals(testCase, response.getStatusCode());
+            assertEquals(
+                    testCase.value() == 409 ? "CONFLICT" : "HTTP_499",
+                    problem.getProperties().get("code"));
+            assertEquals(
+                    "application/problem+json", response.getHeaders().getContentType().toString());
+        }
+    }
+
+    @Test
+    void constraintViolationsUseFieldAndRequiredCode() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var violations = factory.getValidator().validate(new ValidatedInput(""));
+            var response =
+                    handler()
+                            .handleConstraintViolation(
+                                    new ConstraintViolationException(violations));
+            var body = (ProblemDetail) response.getBody();
+            assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, response.getStatusCode());
+            var violation =
+                    (io.github.susimsek.todo.dto.ApiViolation)
+                            ((List<?>) body.getProperties().get("violations")).getFirst();
+            assertEquals("title", violation.field());
+            assertEquals(io.github.susimsek.todo.dto.ApiViolationCode.REQUIRED, violation.code());
+        }
+    }
+
+    private record ValidatedInput(@NotBlank String title) {}
 }

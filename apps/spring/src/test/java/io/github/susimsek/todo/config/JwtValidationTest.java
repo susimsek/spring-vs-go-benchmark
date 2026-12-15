@@ -38,6 +38,12 @@ class JwtValidationTest {
     private final JwtEncoder encoder = config.jwtEncoder(config.jwtSecretKey(properties));
 
     @Test
+    void rejectsSecretShorterThanThirtyTwoUtf8Bytes() {
+        var shortSecret = new JwtProperties("short", ISSUER, 1800, 604800);
+        assertThrows(IllegalArgumentException.class, () -> config.jwtSecretKey(shortSecret));
+    }
+
+    @Test
     void validatesExpiryAndValidityWindow() {
         Instant now = Instant.now();
         assertDoesNotThrow(() -> decode(now.minusSeconds(10), now.plusSeconds(60), null));
