@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenService {
+    private static final String INVALID_REFRESH_TOKEN = "Invalid refresh token";
     private static final SecureRandom RANDOM = new SecureRandom();
     private final RefreshTokenRepository tokens;
     private final UserRepository users;
@@ -43,10 +44,10 @@ public class RefreshTokenService {
         String oldHash = hash(raw);
         RefreshToken token =
                 tokens.findByTokenHashAndExpiresAtAfter(oldHash, Instant.now())
-                        .orElseThrow(() -> ApiException.unauthorized("Invalid refresh token"));
+                        .orElseThrow(() -> ApiException.unauthorized(INVALID_REFRESH_TOKEN));
         User user =
                 users.findWithAuthoritiesById(token.getUserId())
-                        .orElseThrow(() -> ApiException.unauthorized("Invalid refresh token"));
+                        .orElseThrow(() -> ApiException.unauthorized(INVALID_REFRESH_TOKEN));
         String replacement = randomToken();
         Instant now = Instant.now();
         if (tokens.rotate(
@@ -55,7 +56,7 @@ public class RefreshTokenService {
                         now,
                         now.plusSeconds(properties.refreshTtlSeconds()))
                 != 1) {
-            throw ApiException.unauthorized("Invalid refresh token");
+            throw ApiException.unauthorized(INVALID_REFRESH_TOKEN);
         }
         return new RotatedRefreshToken(user, replacement);
     }

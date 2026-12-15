@@ -2,11 +2,32 @@ package io.github.susimsek.todo.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import jakarta.validation.Validation;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.validation.FieldError;
 
 class ApiViolationTest {
+
+    record InvalidInput(@NotBlank String title, @Size(min = 2) String username) {}
+
+    @Test
+    void constraintViolationsPreserveFieldAndConstraintMessage() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var violations = factory.getValidator().validate(new InvalidInput(" ", "x"));
+            Map<String, ApiViolation> fields =
+                    violations.stream()
+                            .map(ApiViolation::from)
+                            .collect(Collectors.toMap(ApiViolation::field, item -> item));
+            assertEquals(ApiViolationCode.REQUIRED, fields.get("title").code());
+            assertEquals(ApiViolationCode.INVALID_VALUE, fields.get("username").code());
+            assertEquals("must not be blank", fields.get("title").message());
+        }
+    }
 
     @Test
     void usesTheDefaultConstraintCodeForFieldAndMethodErrors() {

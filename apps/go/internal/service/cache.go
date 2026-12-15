@@ -93,7 +93,7 @@ func todoCacheKey(owner uuid.UUID, id int64) string {
 	return owner.String() + ":" + strconv.FormatInt(id, 10)
 }
 
-// lock serializes cached reads and committed writes for the same todo.
+// lock serializes cached reads and committed writes for the same item.
 func (c *Cache) lock(id int64) func() {
 	lock := &c.locks[id&255]
 	lock.Lock()

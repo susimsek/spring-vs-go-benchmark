@@ -10,6 +10,8 @@ import (
 	"github.com/susimsek/todo-api/internal/dto"
 )
 
+const titleLocation = "body.title"
+
 type LoginInput struct {
 	Body dto.LoginRequest `contentType:"application/json" nameHint:"LoginRequest"`
 }
@@ -59,7 +61,7 @@ func requiredTitleErrors(title *string) []error {
 	// add a blank error when that pattern would accept the now-empty title.
 	if *title == "" && strings.Trim(original, " \t\n\f\r") != "" {
 		return []error{&huma.ErrorDetail{
-			Location: "body.title", Message: fmt.Sprintf(validation.MsgExpectedMatchPattern, `\S`), Value: original,
+			Location: titleLocation, Message: fmt.Sprintf(validation.MsgExpectedMatchPattern, `\S`), Value: original,
 		}}
 	}
 	return titleErrors(*title)
@@ -79,7 +81,7 @@ func (in *PatchTodoInput) Resolve(huma.Context) []error {
 	in.Body.Title = &trimmed
 	errs := titleErrors(trimmed)
 	if title != "" && trimmed == "" {
-		errs = append(errs, &huma.ErrorDetail{Location: "body.title", Message: "validation.required", Value: title})
+		errs = append(errs, &huma.ErrorDetail{Location: titleLocation, Message: "validation.required", Value: title})
 	}
 	return errs
 }
@@ -87,10 +89,10 @@ func (in *PatchTodoInput) Resolve(huma.Context) []error {
 func titleErrors(title string) []error {
 	var errs []error
 	if utf8.RuneCountInString(title) > 200 {
-		errs = append(errs, &huma.ErrorDetail{Location: "body.title", Message: "validation.maxLength200", Value: title})
+		errs = append(errs, &huma.ErrorDetail{Location: titleLocation, Message: "validation.maxLength200", Value: title})
 	}
 	if strings.IndexByte(title, 0) >= 0 {
-		errs = append(errs, &huma.ErrorDetail{Location: "body.title", Message: "validation.noNullCharacter", Value: title})
+		errs = append(errs, &huma.ErrorDetail{Location: titleLocation, Message: "validation.noNullCharacter", Value: title})
 	}
 	return errs
 }

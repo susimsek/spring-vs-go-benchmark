@@ -40,6 +40,7 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
 @Slf4j
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private static final String REQUEST_FIELD = "request";
     private final MessageSource messageSource;
 
     @ExceptionHandler(ApiException.class)
@@ -92,7 +93,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             WebRequest request) {
         List<ApiViolation> violations =
                 exception.getBindingResult().getAllErrors().stream()
-                        .map(error -> ApiViolation.from(error, "request"))
+                        .map(error -> ApiViolation.from(error, REQUEST_FIELD))
                         .toList();
         return validationProblem(exception, headers, request, violations);
     }
@@ -112,14 +113,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         for (ParameterValidationResult result : exception.getParameterValidationResults()) {
             String field = result.getMethodParameter().getParameterName();
             if (field == null) {
-                field = "request";
+                field = REQUEST_FIELD;
             }
             for (MessageSourceResolvable error : result.getResolvableErrors()) {
                 violations.add(ApiViolation.from(error, field));
             }
         }
         for (MessageSourceResolvable error : exception.getCrossParameterValidationResults()) {
-            violations.add(ApiViolation.from(error, "request"));
+            violations.add(ApiViolation.from(error, REQUEST_FIELD));
         }
         return validationProblem(exception, headers, request, violations);
     }
@@ -133,7 +134,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         String field =
                 exception instanceof MethodArgumentTypeMismatchException argumentMismatch
                         ? argumentMismatch.getName()
-                        : "request";
+                        : REQUEST_FIELD;
         String message =
                 messageSource.getMessage(
                         "validation." + field,
@@ -170,7 +171,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                                     message)));
         }
         if (exception.getMostSpecificCause() instanceof DatabindException mappingException) {
-            String field = "request";
+            String field = REQUEST_FIELD;
             for (JacksonException.Reference reference : mappingException.getPath()) {
                 if (reference.getPropertyName() != null) {
                     field = reference.getPropertyName();

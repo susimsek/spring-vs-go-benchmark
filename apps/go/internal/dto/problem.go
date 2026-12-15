@@ -12,6 +12,11 @@ import (
 type APIErrorCode string
 
 const (
+	validationRequired = "validation.required"
+	errorMessagePrefix = "error."
+)
+
+const (
 	APIErrorCodeBadRequest           APIErrorCode = "BAD_REQUEST"
 	APIErrorCodePaymentRequired      APIErrorCode = "PAYMENT_REQUIRED"
 	APIErrorCodeTooManyRequests      APIErrorCode = "TOO_MANY_REQUESTS"
@@ -59,7 +64,7 @@ var errorCodeByStatus = func() map[int]APIErrorCode {
 }()
 
 var validationMessageByField = map[string]string{
-	"username": "validation.required", "password": "validation.required", "title": "validation.required",
+	"username": validationRequired, "password": validationRequired, "title": validationRequired,
 	"page": "validation.page", "size": "validation.size", "id": "validation.id",
 	"completed": "validation.completed", "request": "validation.request.patch", "refreshToken": "validation.refreshToken",
 }
@@ -89,8 +94,8 @@ func ErrorCodeForStatus(status int) APIErrorCode {
 func ProblemForStatus(status int) *ProblemDetails {
 	code := ErrorCodeForStatus(status)
 	if _, ok := errorCatalog[code]; ok {
-		return &ProblemDetails{Type: "about:blank", Title: message.Text("error." + string(code) + ".title"), Status: status,
-			Detail: message.Text("error." + string(code) + ".detail"), Code: code, Timestamp: time.Now().UTC()}
+		return &ProblemDetails{Type: "about:blank", Title: message.Text(errorMessagePrefix + string(code) + ".title"), Status: status,
+			Detail: message.Text(errorMessagePrefix + string(code) + ".detail"), Code: code, Timestamp: time.Now().UTC()}
 	}
 	title := "HTTP Error"
 	if definition, ok := standardHTTPProblems[status]; ok {
@@ -101,7 +106,9 @@ func ProblemForStatus(status int) *ProblemDetails {
 }
 
 // Detail returns the default human-readable detail for the error code.
-func (code APIErrorCode) Detail() string { return message.Text("error." + string(code) + ".detail") }
+func (code APIErrorCode) Detail() string {
+	return message.Text(errorMessagePrefix + string(code) + ".detail")
+}
 
 // ValidationMessage returns the shared English message for an invalid input field.
 func ValidationMessageKey(field string) string {

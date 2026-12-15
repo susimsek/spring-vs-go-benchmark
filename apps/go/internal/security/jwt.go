@@ -27,7 +27,7 @@ type Manager struct {
 	refreshTTL time.Duration
 }
 
-func NewManager(secret, issuer string, ttlSeconds int32, refreshTTLSeconds int32) (*Manager, error) {
+func NewManager(secret, issuer string, ttlSeconds, refreshTTLSeconds int32) (*Manager, error) {
 	if strings.TrimSpace(secret) == "" || len(secret) < 32 {
 		return nil, fmt.Errorf("JWT_SECRET must be non-blank and contain at least 32 bytes")
 	}
