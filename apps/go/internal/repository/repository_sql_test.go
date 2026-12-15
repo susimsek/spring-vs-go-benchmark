@@ -77,6 +77,18 @@ func TestListTodosPropagatesQueryError(t *testing.T) {
 	}
 }
 
+func TestListTodosPropagatesCountError(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	owner := uuid.New()
+	databaseError := errors.New("count failed")
+	mock.ExpectQuery(`SELECT .* FROM "todo"`).WithArgs(owner.String(), 1).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "title"}).AddRow(42, owner.String(), "First"))
+	mock.ExpectQuery(`SELECT count\(\*\) FROM "todo"`).WithArgs(owner.String()).WillReturnError(databaseError)
+	if _, _, err := repo.ListTodos(t.Context(), owner, 0, 1, nil); !errors.Is(err, databaseError) {
+		t.Fatalf("ListTodos() error = %v, want count error", err)
+	}
+}
+
 func TestRefreshRotationRejectsMissingTokenAndRollsBack(t *testing.T) {
 	repo, mock := mockPostgres(t)
 	mock.ExpectBegin()
@@ -228,6 +240,31 @@ func TestCreateAndPatchOwnedTodo(t *testing.T) {
 	}
 }
 
+func TestCreateTodoRollsBackOnDatabaseFailure(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	databaseError := errors.New("insert failed")
+	mock.ExpectBegin()
+	mock.ExpectQuery(`INSERT INTO "todo"`).WillReturnError(databaseError)
+	mock.ExpectRollback()
+	if _, err := repo.CreateTodo(t.Context(), uuid.New(), "First", false); !errors.Is(err, databaseError) {
+		t.Fatalf("CreateTodo() error = %v, want database error", err)
+	}
+}
+
+func TestPatchTodoRejectsMissingUpdatedRow(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	owner := uuid.New()
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT .* FROM "todo"`).WithArgs(int64(42), owner.String(), 1).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "title"}).AddRow(42, owner.String(), "Before"))
+	mock.ExpectExec(`UPDATE "todo" SET`).WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectRollback()
+	title := "After"
+	if _, err := repo.PatchTodo(t.Context(), owner, 42, &title, nil); !errors.Is(err, entity.ErrNotFound) {
+		t.Fatalf("PatchTodo() error = %v, want not found", err)
+	}
+}
+
 func TestPatchMissingTodoRollsBack(t *testing.T) {
 	repo, mock := mockPostgres(t)
 	owner := uuid.New()
@@ -275,5 +312,16 @@ func TestListUsersCountsFullPages(t *testing.T) {
 	users, total, err := repo.ListUsers(t.Context(), 0, 1)
 	if err != nil || len(users) != 1 || users[0].ID != userID || total != 2 {
 		t.Fatalf("ListUsers() = %+v, %d, %v", users, total, err)
+	}
+}
+
+func TestListUsersPropagatesCountError(t *testing.T) {
+	repo, mock := mockPostgres(t)
+	databaseError := errors.New("count failed")
+	mock.ExpectQuery(`SELECT .* FROM "app_user"`).WithArgs(1).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "username"}).AddRow(uuid.New().String(), "alice"))
+	mock.ExpectQuery(`SELECT count\(\*\) FROM "app_user"`).WillReturnError(databaseError)
+	if _, _, err := repo.ListUsers(t.Context(), 0, 1); !errors.Is(err, databaseError) {
+		t.Fatalf("ListUsers() error = %v, want count error", err)
 	}
 }
