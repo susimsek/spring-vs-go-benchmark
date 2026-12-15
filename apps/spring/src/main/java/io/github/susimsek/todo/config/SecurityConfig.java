@@ -39,7 +39,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, SecurityProblemSupport problemSupport) throws Exception {
+            HttpSecurity http, SecurityProblemSupport problemSupport) {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -126,7 +126,7 @@ public class SecurityConfig {
         }
         try {
             return UUID.fromString(subject).toString().equalsIgnoreCase(subject);
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             return false;
         }
     }

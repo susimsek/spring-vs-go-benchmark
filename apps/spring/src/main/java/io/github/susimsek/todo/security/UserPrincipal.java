@@ -4,6 +4,8 @@ import io.github.susimsek.todo.entity.User;
 import java.util.UUID;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
+// Preserve Spring Security User's username-based equality, including symmetry with User.
+@SuppressWarnings("java:S2160")
 public final class UserPrincipal extends org.springframework.security.core.userdetails.User {
 
     private final UUID id;
