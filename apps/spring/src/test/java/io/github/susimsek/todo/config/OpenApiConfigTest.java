@@ -15,12 +15,29 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.service.GenericResponseService;
 
 class OpenApiConfigTest {
+    @Test
+    void customizerAllowsUnrelatedSchemasAndMissingResponses() {
+        var operation = new Operation();
+        var api =
+                new OpenAPI()
+                        .paths(new Paths().addPathItem("/other", new PathItem().get(operation)))
+                        .components(new Components().schemas(new LinkedHashMap<>()));
+        new OpenApiConfig().requestSchemas().customise(api);
+        assertEquals(
+                "#/components/responses/Problem",
+                operation.getResponses().get("default").get$ref());
+        assertEquals(
+                "#/components/parameters/AcceptLanguage",
+                operation.getParameters().getFirst().get$ref());
+    }
+
     @Test
     void springdocReadsRepeatedMethodAndControllerResponses() {
         var list =

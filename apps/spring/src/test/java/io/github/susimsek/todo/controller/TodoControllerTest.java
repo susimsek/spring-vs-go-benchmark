@@ -1,6 +1,7 @@
 package io.github.susimsek.todo.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -11,6 +12,7 @@ import io.github.susimsek.todo.dto.CreateTodoRequest;
 import io.github.susimsek.todo.dto.PatchTodoRequest;
 import io.github.susimsek.todo.dto.TodoResponse;
 import io.github.susimsek.todo.dto.UpdateTodoRequest;
+import io.github.susimsek.todo.exception.ApiException;
 import io.github.susimsek.todo.service.TodoService;
 import java.net.URI;
 import java.time.Instant;
@@ -59,5 +61,15 @@ class TodoControllerTest {
                 .thenReturn(new PageImpl<>(List.of(todo)));
         var result = controller.list(jwt, 0, 20, true);
         assertEquals(List.of(todo), result.getContent());
+    }
+
+    @Test
+    void patchRequiresAtLeastOneFieldButAcceptsCompletedOnly() {
+        var completed = new PatchTodoRequest(null, true);
+        when(service.patch(owner, 7, completed)).thenReturn(todo);
+        assertEquals(todo, controller.patch(jwt, 7, completed));
+        assertThrows(
+                ApiException.class,
+                () -> controller.patch(jwt, 7, new PatchTodoRequest(null, null)));
     }
 }

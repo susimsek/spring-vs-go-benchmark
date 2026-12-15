@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -25,6 +26,27 @@ func TestDatabasePoolLimit(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestInvalidIntegerSettingsAreRejected(t *testing.T) {
+	for _, name := range []string{
+		"DB_POOL_MAX_CONNS", "DB_POOL_MIN_CONNS", "JWT_TTL_SECONDS",
+		"REFRESH_TOKEN_TTL_SECONDS", "REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(name, "invalid")
+			_, err := Load()
+			if err == nil || !strings.Contains(err.Error(), name) {
+				t.Fatalf("Load() error = %v, want %s validation", err, name)
+			}
+		})
+	}
+	t.Run("nonpositive cleanup interval", func(t *testing.T) {
+		t.Setenv("REFRESH_TOKEN_CLEANUP_INTERVAL_SECONDS", "0")
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "must be positive") {
+			t.Fatalf("Load() error = %v, want positive interval validation", err)
+		}
+	})
 }
 
 func TestCacheTTL(t *testing.T) {
