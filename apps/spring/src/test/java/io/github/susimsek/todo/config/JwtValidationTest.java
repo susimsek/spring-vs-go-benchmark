@@ -16,6 +16,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -41,6 +43,28 @@ class JwtValidationTest {
     void rejectsSecretShorterThanThirtyTwoUtf8Bytes() {
         var shortSecret = new JwtProperties("short", ISSUER, 1800, 604800);
         assertThrows(IllegalArgumentException.class, () -> config.jwtSecretKey(shortSecret));
+    }
+
+    @Test
+    void authenticationManagerValidatesPasswordsUsingConfiguredEncoder() {
+        var passwordEncoder = config.passwordEncoder();
+        var user =
+                User.withUsername("alice")
+                        .password(passwordEncoder.encode("password"))
+                        .authorities("ROLE_USER")
+                        .build();
+        var manager = config.authenticationManager(username -> user, passwordEncoder);
+        assertDoesNotThrow(
+                () ->
+                        manager.authenticate(
+                                UsernamePasswordAuthenticationToken.unauthenticated(
+                                        "alice", "password")));
+        assertThrows(
+                org.springframework.security.core.AuthenticationException.class,
+                () ->
+                        manager.authenticate(
+                                UsernamePasswordAuthenticationToken.unauthenticated(
+                                        "alice", "wrong")));
     }
 
     @Test
