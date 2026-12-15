@@ -30,6 +30,18 @@ type authRepository struct {
 	revoked   string
 }
 
+type failingTokenIssuer struct {
+	err error
+}
+
+func (f failingTokenIssuer) Issue(uuid.UUID, time.Time, ...string) (string, error) {
+	return "", f.err
+}
+
+func (f failingTokenIssuer) TTLSeconds() int64 { return 1800 }
+
+func (f failingTokenIssuer) RefreshTTLSeconds() int64 { return 604800 }
+
 func (r *authRepository) UserByUsername(context.Context, string) (entity.User, error) {
 	return r.user, r.lookupErr
 }
@@ -104,6 +116,27 @@ func TestRefreshAndLogout(t *testing.T) {
 	repository.revokeErr = errors.New("database unavailable")
 	if err := app.Logout(t.Context(), dto.RefreshRequest{RefreshToken: "old"}); !errors.Is(err, repository.revokeErr) {
 		t.Fatalf("revoke error: %v", err)
+	}
+}
+
+func TestAuthenticationPropagatesTokenAndDatabaseFailures(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signingError := errors.New("signing failed")
+	repository := &authRepository{user: entity.User{ID: uuid.New(), PasswordHash: string(hash)}}
+	app := New(repository, failingTokenIssuer{err: signingError})
+	if _, err := app.Login(t.Context(), dto.LoginRequest{Username: "user", Password: "password"}); !errors.Is(err, signingError) {
+		t.Fatalf("login error = %v, want signing error", err)
+	}
+	if _, err := app.Refresh(t.Context(), dto.RefreshRequest{RefreshToken: "old"}); !errors.Is(err, signingError) {
+		t.Fatalf("refresh error = %v, want signing error", err)
+	}
+	databaseError := errors.New("database unavailable")
+	repository.rotateErr = databaseError
+	if _, err := app.Refresh(t.Context(), dto.RefreshRequest{RefreshToken: "old"}); !errors.Is(err, databaseError) {
+		t.Fatalf("refresh error = %v, want database error", err)
 	}
 }
 
