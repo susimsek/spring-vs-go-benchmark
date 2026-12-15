@@ -15,6 +15,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -25,6 +28,32 @@ class ApiExceptionHandlerTest {
         var messages = new ResourceBundleMessageSource();
         messages.setBasename("i18n/messages");
         return new ApiExceptionHandler(messages);
+    }
+
+    @Test
+    void translatesSecurityAndApplicationExceptions() {
+        var handler = handler();
+        var invalid = handler.handleApiException(ApiException.validation("title", "Invalid title"));
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, invalid.getStatusCode());
+        var body = (ProblemDetail) invalid.getBody();
+        assertEquals("VALIDATION_ERROR", body.getProperties().get("code"));
+        assertEquals(1, ((List<?>) body.getProperties().get("violations")).size());
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                handler.handleTodoNotFound(new TodoNotFoundException()).getStatusCode());
+        assertEquals(
+                HttpStatus.UNAUTHORIZED,
+                handler.handleAuthenticationFailure(new BadCredentialsException("bad"))
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                handler.handleAccessDenied(new AccessDeniedException("denied")).getStatusCode());
+        assertEquals(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                handler.handleAuthenticationServiceFailure(
+                                new InternalAuthenticationServiceException("unavailable"))
+                        .getStatusCode());
     }
 
     @Test
