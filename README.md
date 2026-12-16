@@ -34,11 +34,12 @@ Each candidate runs separately during measurement.
 3. [Workload and Interpretation](#workload-and-interpretation)
 4. [Application Standards](#application-standards)
 5. [Shared API and Operations](#shared-api-and-operations)
-6. [Helm](#helm)
-7. [Test Environment](#test-environment)
+6. [Docker Compose Support](#docker-compose-support)
+7. [Helm](#helm)
+8. [Test Environment](#test-environment)
    - [Application Technologies](#application-technologies)
-8. [Results](#results)
-9. [API Results](#api-results)
+9. [Results](#results)
+10. [API Results](#api-results)
 
 ## Requirements
 
@@ -103,11 +104,55 @@ The Spring Boot and Go implementations share these conventions:
 - Springdoc and Huma generate the OpenAPI documentation.
 - Both applications export telemetry over OTLP. The [observability guide](infra/observability/README.md) covers dashboards and the local LGTM setup.
 - SonarCloud analyzes Spring and Go as separate projects using their `sonar-project.properties` files. CI requires a `SONAR_TOKEN` with access to both projects.
-- Compose pulls published images. After creating `.env`, run `docker compose pull`, then `docker compose --profile spring-jvm up -d` (or select `spring-native` or `go`). Run k6 with `docker compose --profile load run --rm k6`.
+
+## Docker Compose Support
+
+Create `.env` from `.env.example` and set the required passwords and JWT secret. Compose pulls published images and starts PostgreSQL and Grafana OTel LGTM alongside the selected application.
+
+```sh
+test -f .env || cp .env.example .env
+docker compose --profile spring-jvm up -d
+```
+
+Select one application at a time; all three use port `8080`:
+
+```sh
+docker compose --profile spring-native up -d
+docker compose --profile go up -d
+```
+
+Stop the current application before starting another, for example with `docker compose stop spring-jvm`. Check services with `docker compose ps`. Run the optional k6 workload against the running application with:
+
+```sh
+docker compose --profile load run --rm k6
+```
+
+Stop the stack with `docker compose --profile spring-jvm down`, replacing `spring-jvm` with the selected profile. PostgreSQL data persists in the Compose volume.
 
 ## Helm
 
-The [Helm charts](helm/README.md) deploy Spring Boot JVM, Spring Boot Native, and Go Fiber independently and support optional k6 Jobs. PostgreSQL, the database schema, credentials, and the OTLP collector are configured separately.
+The charts deploy Spring Boot JVM, Spring Boot Native, and Go Fiber as separate releases. PostgreSQL, its schema, the Kubernetes Secret, and the OTLP collector must be configured separately; see the [Helm guide](helm/README.md) for prerequisites and optional k6 Jobs.
+
+Lint and render the charts:
+
+```sh
+helm lint ./helm/spring-boot -f ./helm/spring-boot/values-jvm.yaml
+helm lint ./helm/spring-boot -f ./helm/spring-boot/values-native.yaml
+helm lint ./helm/go-fiber
+helm template spring-jvm ./helm/spring-boot -f ./helm/spring-boot/values-jvm.yaml
+helm template spring-native ./helm/spring-boot -f ./helm/spring-boot/values-native.yaml
+helm template go-fiber ./helm/go-fiber
+```
+
+Install or upgrade after configuring the prerequisites:
+
+```sh
+helm upgrade --install spring-jvm ./helm/spring-boot -f ./helm/spring-boot/values-jvm.yaml --wait
+helm upgrade --install spring-native ./helm/spring-boot -f ./helm/spring-boot/values-native.yaml --wait
+helm upgrade --install go-fiber ./helm/go-fiber --wait
+```
+
+Check releases with `helm list` and remove one with `helm uninstall <release>`.
 
 ## Test environment
 
