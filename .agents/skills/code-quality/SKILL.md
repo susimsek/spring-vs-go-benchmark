@@ -83,6 +83,7 @@ These are conventions for this project's existing services and shared contract. 
 ### HTTP and JSON
 
 - Use camelCase for application JSON properties; retain protocol-defined names where required. Do not expose absent optional null values; retain meaningful values such as `false` and `0`.
+- Ignore unrecognized JSON request properties in both applications; continue validating known properties and required fields.
 - Return `201 Created` with a `Location` header for a new todo and `204 No Content` for a successful delete.
 - PUT replaces the editable todo fields and requires both `title` and `completed`. PATCH accepts `application/json`; omitted or null fields stay unchanged, explicit `false` is applied, and an empty update is invalid. Do not describe this behavior as JSON Merge Patch.
 - Do not add a custom general request-size limit solely to make the runtimes match. Fiber and Huma use their respective defaults; Spring has no project-defined general JSON body limit. If file upload is introduced, define and test the file and multipart request limits as part of that feature; the current API has no upload endpoint.

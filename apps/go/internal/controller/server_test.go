@@ -13,9 +13,24 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gofiber/fiber/v3"
 	"github.com/susimsek/todo-api/internal/dto"
+	"github.com/susimsek/todo-api/internal/entity"
 	"github.com/susimsek/todo-api/internal/security"
 	"github.com/susimsek/todo-api/internal/service"
 )
+
+func TestLoginIgnoresUnknownFields(t *testing.T) {
+	tokens, err := security.NewManager("0123456789abcdef0123456789abcdef", testIssuer, 1800, 604800)
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := entity.User{ID: testUserID, PasswordHash: "$2a$10$.mTNN2CcLCNMvYl5HpdD0erMAyDPUyRWn71rCEgV3gRo/KVKelh0G"}
+	app := NewServer(service.New(authenticationStub{user: user}, tokenStub{}), tokens).Handler()
+	response := fiberRequest(t, app, http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":"user","password":"benchmark123","extra":true}`), map[string]string{"Content-Type": "application/json"})
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("login with additional field = %d, want 200", response.StatusCode)
+	}
+}
 
 func TestHumaFiberDocsAndGeneratedProblemSchema(t *testing.T) {
 	tokens, err := security.NewManager("0123456789abcdef0123456789abcdef", testIssuer, 1800, 604800)
@@ -30,7 +45,7 @@ func TestHumaFiberDocsAndGeneratedProblemSchema(t *testing.T) {
 	assertProblem(t, response, http.StatusBadRequest, dto.APIErrorCodeBadRequest)
 	response = fiberRequest(t, app, http.MethodPost, "/api/auth/login", strings.NewReader(`null`), map[string]string{"Content-Type": "application/json"})
 	assertProblem(t, response, http.StatusBadRequest, dto.APIErrorCodeBadRequest)
-	response = fiberRequest(t, app, http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":"benchuser0001","password":"benchmark123","extra":true}`), map[string]string{"Content-Type": "application/json"})
+	response = fiberRequest(t, app, http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":"benchuser0001","extra":true}`), map[string]string{"Content-Type": "application/json"})
 	assertProblem(t, response, http.StatusUnprocessableEntity, dto.APIErrorCodeValidationError)
 	response = fiberRequest(t, app, http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":"benchuser0001","password":"benchmark123"}`), map[string]string{"Content-Type": "text/plain"})
 	assertProblem(t, response, http.StatusUnsupportedMediaType, dto.APIErrorCodeUnsupportedMediaType)
@@ -210,7 +225,7 @@ func TestHumaNegotiatesProblemResponses(t *testing.T) {
 		t.Fatal(err)
 	}
 	app := NewServer(service.New(nil, tokens), tokens).Handler()
-	response := fiberRequest(t, app, http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":"x","password":"y","extra":true}`), map[string]string{
+	response := fiberRequest(t, app, http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":"x","extra":true}`), map[string]string{
 		"Content-Type": "application/json",
 		"Accept":       "application/xml",
 	})
@@ -292,7 +307,7 @@ func TestConstraintSpecificMessages(t *testing.T) {
 		{"blank username", "POST", "/api/auth/login", `{"username":"  ","password":"ok"}`, "application/json", map[string][]string{"username": {"This field is required."}}},
 		{"blank patch title", "PATCH", "/api/todos/1", `{"title":" "}`, "application/json", map[string][]string{"title": {"This field is required."}}},
 		{"empty patch object", "PATCH", "/api/todos/1", `{}`, "application/json", map[string][]string{"request": {"This request must contain at least one non-null field."}}},
-		{"unknown field", "POST", "/api/auth/login", `{"username":"ok","password":"ok","other":true}`, "application/json", map[string][]string{"other": {"This field is not allowed."}}},
+		{"unknown field ignored", "POST", "/api/auth/login", `{"username":"ok","other":true}`, "application/json", map[string][]string{"password": {"This field is required."}}},
 		{"username length and nul", "POST", "/api/auth/login", `{"username":"` + strings.Repeat("x", 65) + `\u0000","password":"ok"}`, "application/json", map[string][]string{"username": {"This field must contain at most 64 characters.", "This field must not contain a null character."}}},
 		{"password byte limit", "POST", "/api/auth/login", `{"username":"ok","password":"` + strings.Repeat("ö", 37) + `"}`, "application/json", map[string][]string{"password": {"This field must contain at most 72 UTF-8 bytes."}}},
 		{"title length and nul", "PATCH", "/api/todos/1", `{"title":"` + strings.Repeat("x", 201) + `\u0000"}`, "application/json", map[string][]string{"title": {"This field must contain at most 200 characters.", "This field must not contain a null character."}}},

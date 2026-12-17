@@ -6,9 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import org.hibernate.validator.constraints.CodePointLength;
 
-@Schema(
-        description = "Complete replacement of a todo's editable fields.",
-        additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+@Schema(description = "Complete replacement of a todo's editable fields.")
 public record UpdateTodoRequest(
         @Schema(
                         description = "Title trimmed before validation and storage.",

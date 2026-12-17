@@ -9,8 +9,7 @@ import org.hibernate.validator.constraints.CodePointLength;
         name = "CreateTodoRequest",
         description =
                 "Fields for a new todo. The title is required; completed defaults to false when"
-                        + " omitted or null. Unknown fields are rejected.",
-        additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+                        + " omitted or null.")
 public record CreateTodoRequest(
         @Schema(
                         type = "string",

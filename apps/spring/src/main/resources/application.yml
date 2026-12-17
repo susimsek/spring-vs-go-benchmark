@@ -43,7 +43,7 @@ spring:
     mapper:
       allow-coercion-of-scalars: false
     deserialization:
-      fail-on-unknown-properties: true
+      fail-on-unknown-properties: false
 
 server:
   port: ${PORT:8080}

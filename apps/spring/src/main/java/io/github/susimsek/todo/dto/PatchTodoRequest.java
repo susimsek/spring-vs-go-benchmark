@@ -8,8 +8,7 @@ import org.hibernate.validator.constraints.CodePointLength;
         name = "PatchTodoRequest",
         description =
                 "Partial update fields. Omitted or null fields stay unchanged; at least one"
-                        + " non-null field is required.",
-        additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+                        + " non-null field is required.")
 public record PatchTodoRequest(
         @Schema(
                         types = {"string", "null"},

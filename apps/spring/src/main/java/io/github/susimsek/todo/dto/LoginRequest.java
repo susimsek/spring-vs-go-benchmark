@@ -9,10 +9,7 @@ import org.hibernate.validator.constraints.CodePointLength;
 
 @Schema(
         name = "LoginRequest",
-        description =
-                "Credentials for a user account. Both fields are required; unknown fields are"
-                        + " rejected.",
-        additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+        description = "Credentials for a user account. Both fields are required.")
 public record LoginRequest(
         @Schema(
                         type = "string",

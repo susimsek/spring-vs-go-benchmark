@@ -72,10 +72,10 @@ func (s *Server) Handler() *fiber.App {
 	})
 
 	config := huma.DefaultConfig("Todo API", "1.0.0")
+	config.AllowAdditionalPropertiesByDefault = true
 	config.Info.Description = "An API for authenticating users and managing their todo items."
 	// Huma's default create hook adds a `$schema` field to response bodies.
-	// Keep the wire representation aligned with the shared schema, which uses
-	// additionalProperties: false and contains no `$schema` member.
+	// Keep it out of the shared response representation.
 	config.CreateHooks = nil
 	config.Transformers = append(config.Transformers, func(ctx huma.Context, _ string, value any) (any, error) {
 		if problem, ok := value.(*dto.ProblemDetails); ok {
