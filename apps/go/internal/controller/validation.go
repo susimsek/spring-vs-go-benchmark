@@ -60,7 +60,7 @@ func fieldViolation(field string, detail *huma.ErrorDetail) dto.APIViolation {
 		}
 	}
 	code := violationCode(field, missingField, detail)
-	key := validationMessageKey(field, detail.Message)
+	key := validationMessageKey(field, detail)
 	if field == "completed" && code == dto.ViolationCodeRequired {
 		key = "validation.required"
 	}
@@ -88,17 +88,30 @@ func invalidBodyType(detail *huma.ErrorDetail) bool {
 	}
 }
 
-func validationMessageKey(field, detail string) string {
-	if strings.HasPrefix(detail, "validation.") {
-		return detail
+func validationMessageKey(field string, detail *huma.ErrorDetail) string {
+	if strings.HasPrefix(detail.Message, "validation.") {
+		return detail.Message
 	}
 	if field == "request" {
 		return "validation.invalid"
 	}
-	if detail == fmt.Sprintf(validation.MsgExpectedMaxLength, 64) {
+	if field == "title" && detail.Message == fmt.Sprintf(validation.MsgExpectedMaxLength, 200) {
+		return "validation.maxLength200"
+	}
+	if field == "title" && hasNullCharacter(detail.Value) &&
+		(detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, titlePattern) ||
+			detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, patchTitlePattern)) {
+		return "validation.noNullCharacter"
+	}
+	if detail.Message == fmt.Sprintf(validation.MsgExpectedMaxLength, 64) {
 		return "validation.maxLength64"
 	}
 	return dto.ValidationMessageKey(field)
+}
+
+func hasNullCharacter(value any) bool {
+	text, ok := value.(string)
+	return ok && strings.IndexByte(text, 0) >= 0
 }
 
 func violationCode(field, missingField string, detail *huma.ErrorDetail) dto.ViolationCode {
@@ -116,6 +129,12 @@ func violationCode(field, missingField string, detail *huma.ErrorDetail) dto.Vio
 	}
 	if missingField != "" || nullString {
 		return dto.ViolationCodeRequired
+	}
+	if field == "title" && detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, patchTitlePattern) {
+		return dto.ViolationCodeInvalidValue
+	}
+	if field == "title" && hasNullCharacter(detail.Value) {
+		return dto.ViolationCodeInvalidValue
 	}
 	patternPrefix, _, _ := strings.Cut(validation.MsgExpectedMatchPattern, "%s")
 	if field != "password" && strings.HasPrefix(detail.Message, patternPrefix) {

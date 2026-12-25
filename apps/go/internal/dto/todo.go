@@ -25,16 +25,16 @@ type PageMetadata struct {
 }
 
 type CreateTodoRequest struct {
-	Title     string `json:"title" pattern:"\\S" example:"Buy groceries" doc:"Title as supplied; max 200 code points; no U+0000."`
+	Title     string `json:"title" pattern:"^[^\\x00]*[^\\s\\x00][^\\x00]*$" maxLength:"200" example:"Buy groceries" doc:"Todo title."`
 	Completed bool   `json:"completed,omitempty" default:"false" nullable:"true" example:"false" doc:"Completion state."`
 }
 
 type UpdateTodoRequest struct {
-	Title     string `json:"title" pattern:"\\S" doc:"Title as supplied; max 200 code points; no U+0000."`
+	Title     string `json:"title" pattern:"^[^\\x00]*[^\\s\\x00][^\\x00]*$" maxLength:"200" doc:"Todo title."`
 	Completed *bool  `json:"completed" required:"true" nullable:"false" doc:"Completion state."`
 }
 
 type PatchTodoRequest struct {
-	Title     *string `json:"title,omitempty" minLength:"1" nullable:"true" example:"Buy groceries" doc:"Replacement title as supplied; max 200 code points; no U+0000; null leaves unchanged."`
+	Title     *string `json:"title,omitempty" maxLength:"200" pattern:"^([^\\x00]*[^\\s\\x00][^\\x00]*)$" nullable:"true" example:"Buy groceries" doc:"Replacement title; null leaves unchanged."`
 	Completed *bool   `json:"completed,omitempty" nullable:"true" example:"true" doc:"Completion state; null leaves it unchanged."`
 }

@@ -111,7 +111,7 @@ func assertOpenAPISchema(t *testing.T, body []byte) {
 		"LoginRequest", "CreateTodoRequest", "PatchTodoRequest", "tokenType:", "accessToken:", "expiresIn:",
 		"name: page", "name: size", "totalElements:", "totalPages:",
 		"type:", "code:", "timestamp:", `"422":`, "VALIDATION_ERROR",
-		"Title as supplied; max 200 code points; no U+0000.",
+		"Todo title.",
 	} {
 		if !strings.Contains(string(body), expected) {
 			t.Errorf("generated OpenAPI document is missing %q", expected)
@@ -184,15 +184,15 @@ func TestPatchOpenAPIDocumentsNullAsOmittedAndRawLength(t *testing.T) {
 	if !title.Nullable {
 		t.Error("patch title schema must allow null")
 	}
-	if title.MaxLength != nil {
-		t.Errorf("patch title schema has an unexpected raw maxLength: %d", *title.MaxLength)
+	if title.MaxLength == nil || *title.MaxLength != 200 {
+		t.Errorf("patch title maxLength = %v, want 200", title.MaxLength)
 	}
-	if !strings.Contains(title.Description, "max 200 code points") {
-		t.Errorf("patch title description = %q, want raw Unicode length contract", title.Description)
+	if title.Pattern != patchTitlePattern {
+		t.Errorf("patch title pattern = %q, want %q", title.Pattern, patchTitlePattern)
 	}
 }
 
-func TestCreateSchemaDocumentsRawUnicodeTitleLength(t *testing.T) {
+func TestCreateAndUpdateSchemasDocumentTitleConstraints(t *testing.T) {
 	tokens, err := security.NewManager("0123456789abcdef0123456789abcdef", testIssuer, 1800, 604800)
 	if err != nil {
 		t.Fatal(err)
@@ -211,8 +211,28 @@ func TestCreateSchemaDocumentsRawUnicodeTitleLength(t *testing.T) {
 	}
 
 	title := schema.Properties["title"]
-	if title == nil || !strings.Contains(title.Description, "max 200 code points") {
-		t.Fatalf("create title schema description = %v, want raw Unicode length contract", title)
+	if title == nil || title.MaxLength == nil || *title.MaxLength != 200 {
+		t.Fatalf("create title schema = %v, want maxLength 200", title)
+	}
+	if title.Pattern != titlePattern {
+		t.Errorf("create title pattern = %q, want %q", title.Pattern, titlePattern)
+	}
+
+	operation = server.api.OpenAPI().Paths["/api/todos/{id}"].Put
+	registry = server.api.OpenAPI().Components.Schemas
+	schema = operation.RequestBody.Content["application/json"].Schema
+	for schema != nil && schema.Ref != "" {
+		schema = registry.SchemaFromRef(schema.Ref)
+	}
+	if schema == nil {
+		t.Fatal("update request schema is missing")
+	}
+	title = schema.Properties["title"]
+	if title == nil || title.MaxLength == nil || *title.MaxLength != 200 {
+		t.Fatalf("update title schema = %v, want maxLength 200", title)
+	}
+	if title.Pattern != titlePattern {
+		t.Errorf("update title pattern = %q, want %q", title.Pattern, titlePattern)
 	}
 }
 
