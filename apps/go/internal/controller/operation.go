@@ -3,6 +3,7 @@ package controller
 import (
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -46,7 +47,7 @@ func (in *CreateTodoInput) Resolve(huma.Context) []error {
 }
 
 type UpdateTodoInput struct {
-	ID   int64                 `path:"id" minimum:"1" doc:"Positive todo ID."`
+	ID   int64                 `path:"id" minimum:"1" doc:"Todo ID."`
 	Body dto.UpdateTodoRequest `contentType:"application/json" nameHint:"UpdateTodoRequest"`
 }
 
@@ -55,20 +56,35 @@ func (in *UpdateTodoInput) Resolve(huma.Context) []error {
 }
 
 func requiredTitleErrors(title *string) []error {
-	original := *title
-	*title = strings.TrimSpace(original)
-	// Huma validates the raw value against RE2's ASCII-only \S first. Only
-	// add a blank error when that pattern would accept the now-empty title.
-	if *title == "" && strings.Trim(original, " \t\n\f\r") != "" {
+	if *title != "" && isBlankTitle(*title) && hasNonRegexWhitespace(*title) {
 		return []error{&huma.ErrorDetail{
-			Location: titleLocation, Message: fmt.Sprintf(validation.MsgExpectedMatchPattern, `\S`), Value: original,
+			Location: titleLocation, Message: fmt.Sprintf(validation.MsgExpectedMatchPattern, `\S`), Value: *title,
 		}}
 	}
 	return titleErrors(*title)
 }
 
+func isBlankTitle(title string) bool {
+	for _, character := range title {
+		if !unicode.IsSpace(character) {
+			return false
+		}
+	}
+	return true
+}
+
+func hasNonRegexWhitespace(title string) bool {
+	for _, character := range title {
+		if unicode.IsSpace(character) && character != ' ' && character != '\t' &&
+			character != '\n' && character != '\f' && character != '\r' {
+			return true
+		}
+	}
+	return false
+}
+
 type PatchTodoInput struct {
-	ID   int64                `path:"id" minimum:"1" doc:"Positive ID of a todo owned by the authenticated user."`
+	ID   int64                `path:"id" minimum:"1" doc:"Todo ID."`
 	Body dto.PatchTodoRequest `contentType:"application/json" nameHint:"PatchTodoRequest"`
 }
 
@@ -77,10 +93,8 @@ func (in *PatchTodoInput) Resolve(huma.Context) []error {
 		return nil
 	}
 	title := *in.Body.Title
-	trimmed := strings.TrimSpace(title)
-	in.Body.Title = &trimmed
-	errs := titleErrors(trimmed)
-	if title != "" && trimmed == "" {
+	errs := titleErrors(title)
+	if title != "" && isBlankTitle(title) {
 		errs = append(errs, &huma.ErrorDetail{Location: titleLocation, Message: "validation.required", Value: title})
 	}
 	return errs
@@ -98,24 +112,24 @@ func titleErrors(title string) []error {
 }
 
 type ListTodosInput struct {
-	Page      int32  `query:"page" default:"0" minimum:"0" maximum:"999" doc:"Zero-based page index, at most 999."`
-	Size      int32  `query:"size" default:"20" minimum:"1" maximum:"100" doc:"Maximum number of todos to return in one page."`
-	Completed string `query:"completed" enum:"true,false" doc:"Optional completion filter. Use true or false; omit or leave empty to include both states."`
+	Page      int32  `query:"page" default:"0" minimum:"0" maximum:"999" doc:"Page number."`
+	Size      int32  `query:"size" default:"20" minimum:"1" maximum:"100" doc:"Page size."`
+	Completed string `query:"completed" enum:"true,false" doc:"Optional true/false filter; empty includes all."`
 }
 
 type TodoIDInput struct {
-	ID int64 `path:"id" minimum:"1" doc:"Positive ID of a todo owned by the authenticated user."`
+	ID int64 `path:"id" minimum:"1" doc:"Todo ID."`
 }
 
 type LoginOutput struct{ Body dto.LoginResponse }
 type TodoOutput struct{ Body dto.TodoResponse }
 type CreatedTodoOutput struct {
-	Location string `header:"Location" doc:"URI of the created todo."`
+	Location string `header:"Location" doc:"Created todo URI."`
 	Body     dto.TodoResponse
 }
 type ListUsersInput struct {
-	Page int32 `query:"page" default:"0" minimum:"0" maximum:"999" doc:"Zero-based page index, at most 999."`
-	Size int32 `query:"size" default:"20" minimum:"1" maximum:"100" doc:"Maximum users per page."`
+	Page int32 `query:"page" default:"0" minimum:"0" maximum:"999" doc:"Page number."`
+	Size int32 `query:"size" default:"20" minimum:"1" maximum:"100" doc:"Page size."`
 }
 type TodoPageOutput struct{ Body dto.TodoPageResponse }
 type NoContentOutput struct{}

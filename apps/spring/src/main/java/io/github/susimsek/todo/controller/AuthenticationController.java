@@ -24,18 +24,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/auth")
-@Tag(name = "Authentication", description = "Authenticate a user and issue an access token.")
+@Tag(name = "Authentication", description = "Authentication operations.")
 public class AuthenticationController {
 
     private final AuthenticationService authenticationService;
 
-    @Operation(
-            operationId = "login",
-            summary = "Log in",
-            description = "Authenticates a user and returns an access token and a refresh token.")
+    @Operation(operationId = "login", summary = "Log in", description = "Authenticates a user.")
     @ApiResponse(
             responseCode = "200",
-            description = "Credentials verified; bearer token issued.",
+            description = "Authenticated.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -44,9 +41,7 @@ public class AuthenticationController {
     @ApiResponse(responseCode = "401", ref = "#/components/responses/InvalidCredentials")
     @ApiResponse(
             responseCode = "422",
-            description =
-                    "The request is well-formed but one or more credential fields fail"
-                            + " validation.",
+            description = "Validation error.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -68,7 +63,7 @@ public class AuthenticationController {
     public ResponseEntity<LoginResponse> login(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                             required = true,
-                            description = "Credentials for a user account.",
+                            description = "Credentials.",
                             content =
                                     @Content(
                                             mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -88,21 +83,19 @@ public class AuthenticationController {
     @Operation(
             operationId = "refreshToken",
             summary = "Refresh tokens",
-            description =
-                    "Issues a new access token and refresh token. The previous refresh token is"
-                            + " invalidated.")
-    @ApiResponse(responseCode = "200", description = "New access and refresh tokens issued.")
+            description = "Rotates the refresh token.")
+    @ApiResponse(responseCode = "200", description = "Tokens refreshed.")
     @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
     @ApiResponse(
             responseCode = "401",
-            description = "Refresh token is expired, revoked, already used or invalid.",
+            description = "Invalid refresh token.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetails.class)))
     @ApiResponse(
             responseCode = "422",
-            description = "Refresh token input is invalid.",
+            description = "Validation error.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -120,14 +113,12 @@ public class AuthenticationController {
     @Operation(
             operationId = "logout",
             summary = "Log out",
-            description =
-                    "Revokes the refresh token. Issued access tokens remain valid until expiry."
-                            + " Unknown or already revoked tokens are accepted.")
-    @ApiResponse(responseCode = "204", description = "Refresh token revoked or already invalid.")
+            description = "Revokes the refresh token. Access tokens remain valid until expiry.")
+    @ApiResponse(responseCode = "204", description = "Logged out.")
     @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
     @ApiResponse(
             responseCode = "422",
-            description = "Refresh token input is invalid.",
+            description = "Validation error.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,

@@ -7,15 +7,11 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.CodePointLength;
 
-@Schema(
-        name = "LoginRequest",
-        description = "Credentials for a user account. Both fields are required.")
+@Schema(name = "LoginRequest", description = "Credentials.")
 public record LoginRequest(
         @Schema(
                         type = "string",
-                        description =
-                                "Non-blank username containing at most 64 Unicode code points;"
-                                        + " U+0000 is not allowed.",
+                        description = "Username.",
                         minLength = 1,
                         maxLength = 64,
                         example = "jane.doe",
@@ -26,9 +22,7 @@ public record LoginRequest(
                 String username,
         @Schema(
                         type = "string",
-                        description =
-                                "Non-empty password of at most 64 UTF-16 code units and 72 UTF-8"
-                                        + " bytes.",
+                        description = "Password; maximum 72 UTF-8 bytes.",
                         minLength = 1,
                         example = "example-password",
                         requiredMode = Schema.RequiredMode.REQUIRED)

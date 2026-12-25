@@ -39,7 +39,7 @@ class TodoServiceTest {
 
         var result = service.create(owner, new CreateTodoRequest("  Example  ", false));
 
-        assertEquals("Example", result.title());
+        assertEquals("  Example  ", result.title());
         assertFalse(result.completed());
         verify(users).getReferenceById(owner);
     }

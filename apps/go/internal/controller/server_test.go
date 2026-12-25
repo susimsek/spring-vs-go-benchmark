@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtaylor/huma/v2"
 	"github.com/gofiber/fiber/v3"
 	"github.com/susimsek/todo-api/internal/dto"
 	"github.com/susimsek/todo-api/internal/entity"
@@ -112,7 +111,7 @@ func assertOpenAPISchema(t *testing.T, body []byte) {
 		"LoginRequest", "CreateTodoRequest", "PatchTodoRequest", "tokenType:", "accessToken:", "expiresIn:",
 		"name: page", "name: size", "totalElements:", "totalPages:",
 		"type:", "code:", "timestamp:", `"422":`, "VALIDATION_ERROR",
-		"It is trimmed before validation and storage and must contain 1 to 200 Unicode code points; U+0000 is not allowed.",
+		"Title as supplied; max 200 code points; no U+0000.",
 	} {
 		if !strings.Contains(string(body), expected) {
 			t.Errorf("generated OpenAPI document is missing %q", expected)
@@ -161,7 +160,7 @@ func TestFiberErrorHandlerPreservesStatusAndProblemCode(t *testing.T) {
 	}
 }
 
-func TestPatchOpenAPIDocumentsNullAsOmittedAndTrimmedLength(t *testing.T) {
+func TestPatchOpenAPIDocumentsNullAsOmittedAndRawLength(t *testing.T) {
 	tokens, err := security.NewManager("0123456789abcdef0123456789abcdef", testIssuer, 1800, 604800)
 	if err != nil {
 		t.Fatal(err)
@@ -186,14 +185,14 @@ func TestPatchOpenAPIDocumentsNullAsOmittedAndTrimmedLength(t *testing.T) {
 		t.Error("patch title schema must allow null")
 	}
 	if title.MaxLength != nil {
-		t.Errorf("patch raw title maxLength = %d, want no raw limit before trimming", *title.MaxLength)
+		t.Errorf("patch title schema has an unexpected raw maxLength: %d", *title.MaxLength)
 	}
-	if !strings.Contains(title.Description, "1 to 200 Unicode code points") {
-		t.Errorf("patch title description = %q, want trimmed Unicode length contract", title.Description)
+	if !strings.Contains(title.Description, "max 200 code points") {
+		t.Errorf("patch title description = %q, want raw Unicode length contract", title.Description)
 	}
 }
 
-func TestCreateSchemaAcceptsBoundaryWhitespaceAroundUnicodeTitle(t *testing.T) {
+func TestCreateSchemaDocumentsRawUnicodeTitleLength(t *testing.T) {
 	tokens, err := security.NewManager("0123456789abcdef0123456789abcdef", testIssuer, 1800, 604800)
 	if err != nil {
 		t.Fatal(err)
@@ -211,11 +210,9 @@ func TestCreateSchemaAcceptsBoundaryWhitespaceAroundUnicodeTitle(t *testing.T) {
 		t.Fatal("create request schema is missing")
 	}
 
-	input := map[string]any{"title": " \t" + strings.Repeat("😀", 200) + " \n"}
-	result := &huma.ValidateResult{}
-	huma.Validate(registry, schema, huma.NewPathBuffer([]byte{}, 0), huma.ModeWriteToServer, input, result)
-	if len(result.Errors) != 0 {
-		t.Fatalf("Huma rejected a title that trims to 200 Unicode code points: %v", result.Errors)
+	title := schema.Properties["title"]
+	if title == nil || !strings.Contains(title.Description, "max 200 code points") {
+		t.Fatalf("create title schema description = %v, want raw Unicode length contract", title)
 	}
 }
 

@@ -10,23 +10,21 @@ import org.springframework.validation.FieldError;
 
 @Schema(
         name = "ApiViolation",
-        description = "A single field-level request validation failure.",
+        description = "Validation error.",
         additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 public record ApiViolation(
         @Schema(
-                        description =
-                                "JSON field name or query/path parameter name that failed"
-                                        + " validation.",
+                        description = "Invalid field.",
                         example = "title",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 String field,
         @Schema(
-                        description = "Stable reason for the field violation.",
+                        description = "Violation code.",
                         example = "REQUIRED",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 ApiViolationCode code,
         @Schema(
-                        description = "Localized validation message; English by default.",
+                        description = "Localized message.",
                         example = "This field is required.",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 String message)

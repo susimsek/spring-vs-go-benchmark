@@ -50,7 +50,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/todos")
-@Tag(name = "Todos", description = "Create and manage todos owned by the authenticated user.")
+@Tag(name = "Todos", description = "Todos owned by the authenticated user.")
 @SecurityRequirement(name = "bearerAuth")
 @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
 public class TodoController {
@@ -61,13 +61,11 @@ public class TodoController {
     @Operation(
             operationId = "listTodos",
             summary = "List todos",
-            description =
-                    "Returns the authenticated user's todos, ordered by creation time and ID in"
-                            + " descending order. Use completed to filter by completion state.")
-    @ApiResponse(responseCode = "200", description = "Page of todos with pagination metadata.")
+            description = "Lists the user's todos, ordered by creation time and ID descending.")
+    @ApiResponse(responseCode = "200", description = "Todos.")
     @ApiResponse(
             responseCode = "422",
-            description = "A pagination or filter parameter violates a request constraint.",
+            description = "Validation error.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -80,7 +78,7 @@ public class TodoController {
     public PagedModel<TodoResponse> list(
             @AuthenticationPrincipal Jwt jwt,
             @Parameter(
-                            description = "Zero-based page index, at most 999.",
+                            description = "Page number.",
                             schema =
                                     @Schema(
                                             defaultValue = "0",
@@ -92,7 +90,7 @@ public class TodoController {
                     @RequestParam(defaultValue = "0")
                     int page,
             @Parameter(
-                            description = "Maximum number of todos in the page.",
+                            description = "Page size.",
                             schema =
                                     @Schema(
                                             defaultValue = "20",
@@ -105,8 +103,7 @@ public class TodoController {
                     int size,
             @Parameter(
                             description =
-                                    "Optional completion filter. Use true or false; omit or leave"
-                                            + " empty to include both states.",
+                                    "Optional true/false filter; an empty value includes all.",
                             schema = @Schema(example = "false"))
                     @RequestParam(required = false)
                     Boolean completed) {
@@ -119,13 +116,11 @@ public class TodoController {
     @Operation(
             operationId = "createTodo",
             summary = "Create a todo",
-            description =
-                    "Creates a todo for the authenticated user. The title is trimmed; completed"
-                            + " defaults to false when omitted or null.")
+            description = "Creates a todo.")
     @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
     @ApiResponse(
             responseCode = "201",
-            description = "Todo created.",
+            description = "Created.",
             headers =
                     @io.swagger.v3.oas.annotations.headers.Header(
                             name = "Location",
@@ -137,9 +132,7 @@ public class TodoController {
                             schema = @Schema(implementation = TodoResponse.class)))
     @ApiResponse(
             responseCode = "422",
-            description =
-                    "The request body is well-formed but one or more todo fields fail"
-                            + " validation.",
+            description = "Validation error.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -175,13 +168,10 @@ public class TodoController {
         return ResponseEntity.created(URI.create("/api/todos/" + todo.id())).body(todo);
     }
 
-    @Operation(
-            operationId = "getTodo",
-            summary = "Get a todo",
-            description = "Returns a todo owned by the authenticated user.")
+    @Operation(operationId = "getTodo", summary = "Get a todo", description = "Returns a todo.")
     @ApiResponse(
             responseCode = "200",
-            description = "Todo found.",
+            description = "Todo.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -194,7 +184,7 @@ public class TodoController {
             @Parameter(
                             name = "id",
                             in = ParameterIn.PATH,
-                            description = "Positive ID of a todo owned by the authenticated user.",
+                            description = "Todo ID.",
                             required = true,
                             schema =
                                     @Schema(
@@ -211,15 +201,13 @@ public class TodoController {
     @Operation(
             operationId = "updateTodo",
             summary = "Replace a todo",
-            description =
-                    "Replaces the title and completion state of a todo owned by the authenticated"
-                            + " user. Both fields are required.")
-    @ApiResponse(responseCode = "200", description = "Todo updated.")
+            description = "Replaces a todo.")
+    @ApiResponse(responseCode = "200", description = "Updated.")
     @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
     @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound")
     @ApiResponse(
             responseCode = "422",
-            description = "A request field failed validation.",
+            description = "Validation error.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -239,12 +227,12 @@ public class TodoController {
             operationId = "patchTodo",
             summary = "Update a todo",
             description =
-                    "Updates supplied fields of a todo owned by the authenticated user. Omitted or"
-                            + " null fields remain unchanged; an empty update is rejected.")
+                    "Updates supplied fields; omitted or null fields are unchanged. Empty patches"
+                            + " are invalid.")
     @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
     @ApiResponse(
             responseCode = "200",
-            description = "Todo updated and returned.",
+            description = "Updated.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -252,7 +240,7 @@ public class TodoController {
     @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound")
     @ApiResponse(
             responseCode = "422",
-            description = "The patch body is well-formed but invalid or empty.",
+            description = "Validation error.",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -270,7 +258,7 @@ public class TodoController {
             @Parameter(
                             name = "id",
                             in = ParameterIn.PATH,
-                            description = "Positive ID of a todo owned by the authenticated user.",
+                            description = "Todo ID.",
                             required = true,
                             schema =
                                     @Schema(
@@ -283,9 +271,7 @@ public class TodoController {
                     long id,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                             required = true,
-                            description =
-                                    "Partial update with at least one non-null field; null fields"
-                                            + " stay unchanged.",
+                            description = "Fields to update.",
                             content =
                                     @Content(
                                             mediaType = "application/json",
@@ -317,8 +303,8 @@ public class TodoController {
     @Operation(
             operationId = "deleteTodo",
             summary = "Delete a todo",
-            description = "Deletes a todo owned by the authenticated user.")
-    @ApiResponse(responseCode = "204", description = "Todo deleted.")
+            description = "Deletes a todo.")
+    @ApiResponse(responseCode = "204", description = "Deleted.")
     @ApiResponse(responseCode = "404", ref = "#/components/responses/TodoNotFound")
     @ApiResponse(responseCode = "422", ref = "#/components/responses/TodoIdValidation")
     @DeleteMapping("/{id}")
@@ -328,7 +314,7 @@ public class TodoController {
             @Parameter(
                             name = "id",
                             in = ParameterIn.PATH,
-                            description = "Positive ID of a todo owned by the authenticated user.",
+                            description = "Todo ID.",
                             required = true,
                             schema =
                                     @Schema(

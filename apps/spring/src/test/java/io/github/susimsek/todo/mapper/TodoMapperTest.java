@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.susimsek.todo.dto.CreateTodoRequest;
 import io.github.susimsek.todo.dto.PatchTodoRequest;
+import io.github.susimsek.todo.dto.UpdateTodoRequest;
 import io.github.susimsek.todo.entity.Todo;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -32,8 +34,16 @@ class TodoMapperTest {
 
         mapper.applyPatch(new PatchTodoRequest("  Updated  ", null), todo);
 
-        assertEquals("Updated", todo.getTitle());
+        assertEquals("  Updated  ", todo.getTitle());
         assertTrue(todo.isCompleted());
+    }
+
+    @Test
+    void requestTitlesKeepBoundaryWhitespace() {
+        var title = "  New  ";
+        assertEquals(title, new CreateTodoRequest(title, false).title());
+        assertEquals(title, new UpdateTodoRequest(title, true).title());
+        assertEquals(title, new PatchTodoRequest(title, null).title());
     }
 
     @Test

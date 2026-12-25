@@ -131,21 +131,21 @@ const (
 
 // APIViolation describes one invalid request field or parameter.
 type APIViolation struct {
-	Field      string        `json:"field" example:"title" doc:"JSON field name or query/path parameter name that failed validation."`
-	Code       ViolationCode `json:"code" enum:"REQUIRED,EMPTY,INVALID_VALUE" example:"REQUIRED" doc:"Stable field-level validation code."`
-	Message    string        `json:"message" example:"This field is required." doc:"Localized validation message; English by default."`
+	Field      string        `json:"field" example:"title" doc:"Invalid field."`
+	Code       ViolationCode `json:"code" enum:"REQUIRED,EMPTY,INVALID_VALUE" example:"REQUIRED" doc:"Violation code."`
+	Message    string        `json:"message" example:"This field is required." doc:"Validation message."`
 	MessageKey string        `json:"-"`
 }
 
 // ProblemDetails is the RFC 9457 response model used by the API.
 type ProblemDetails struct {
-	Type       string         `json:"type" format:"uri-reference" example:"about:blank" doc:"Problem type URI. about:blank indicates that the problem has no semantics beyond its HTTP status."`
-	Title      string         `json:"title" example:"Unprocessable Content" doc:"Localized HTTP status phrase; English by default."`
-	Status     int            `json:"status" format:"int32" minimum:"100" maximum:"599" example:"422" doc:"HTTP status code; it matches the response status."`
-	Detail     string         `json:"detail" example:"One or more fields failed validation." doc:"Localized human-readable explanation; English by default."`
-	Code       APIErrorCode   `json:"code" pattern:"^[A-Z][A-Z0-9_]*$" example:"VALIDATION_ERROR" doc:"Stable UPPER_SNAKE_CASE application code; unknown HTTP statuses use HTTP_<status>."`
-	Timestamp  time.Time      `json:"timestamp" format:"date-time" example:"2026-12-10T18:30:00Z" doc:"UTC time when the problem response was generated; an API extension."`
-	Violations []APIViolation `json:"violations,omitempty" nullable:"false" minItems:"1" doc:"Optional field-level validation violations. Present for HTTP 422 responses."`
+	Type       string         `json:"type" format:"uri-reference" example:"about:blank" doc:"Problem type URI."`
+	Title      string         `json:"title" example:"Unprocessable Content" doc:"Problem title."`
+	Status     int            `json:"status" format:"int32" minimum:"100" maximum:"599" example:"422" doc:"HTTP status code."`
+	Detail     string         `json:"detail" example:"One or more fields failed validation." doc:"Error detail."`
+	Code       APIErrorCode   `json:"code" pattern:"^[A-Z][A-Z0-9_]*$" example:"VALIDATION_ERROR" doc:"Application error code."`
+	Timestamp  time.Time      `json:"timestamp" format:"date-time" example:"2026-12-10T18:30:00Z" doc:"UTC response time."`
+	Violations []APIViolation `json:"violations,omitempty" nullable:"false" minItems:"1" doc:"Field validation errors."`
 }
 
 func (p *ProblemDetails) Error() string             { return p.Detail }

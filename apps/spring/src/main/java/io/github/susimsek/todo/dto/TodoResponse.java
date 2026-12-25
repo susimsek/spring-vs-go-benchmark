@@ -5,17 +5,17 @@ import java.time.Instant;
 
 @Schema(
         name = "TodoResponse",
-        description = "A todo owned by the authenticated user.",
+        description = "Todo.",
         additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 public record TodoResponse(
         @Schema(
-                        description = "PostgreSQL todo id.",
+                        description = "Todo ID.",
                         minimum = "1",
                         format = "int64",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 Long id,
         @Schema(
-                        description = "Trimmed title, 1 to 200 Unicode code points.",
+                        description = "Todo title.",
                         minLength = 1,
                         maxLength = 200,
                         requiredMode = Schema.RequiredMode.REQUIRED)

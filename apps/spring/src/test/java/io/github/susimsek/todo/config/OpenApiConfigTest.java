@@ -61,7 +61,7 @@ class OpenApiConfigTest {
                         .getComponents()
                         .getResponses()
                         .get("TodoIdValidation");
-        assertEquals("The todo ID must be positive.", response.getDescription());
+        assertEquals("Invalid todo ID.", response.getDescription());
         var content = response.getContent().get("application/problem+json");
         assertEquals("#/components/schemas/ProblemDetails", content.getSchema().get$ref());
         assertEquals(

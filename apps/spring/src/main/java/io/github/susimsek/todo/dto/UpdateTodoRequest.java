@@ -6,10 +6,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import org.hibernate.validator.constraints.CodePointLength;
 
-@Schema(description = "Complete replacement of a todo's editable fields.")
+@Schema(description = "Todo fields to replace.")
 public record UpdateTodoRequest(
         @Schema(
-                        description = "Title trimmed before validation and storage.",
+                        description = "Title as supplied.",
+                        minLength = 1,
+                        maxLength = 200,
                         example = "Buy groceries",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotBlank(message = "{validation.notBlank}")
@@ -18,10 +20,4 @@ public record UpdateTodoRequest(
                 String title,
         @Schema(description = "Completion state.", requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotNull(message = "{validation.notBlank}")
-                Boolean completed) {
-    public UpdateTodoRequest {
-        if (title != null) {
-            title = title.strip();
-        }
-    }
-}
+                Boolean completed) {}

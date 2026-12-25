@@ -5,19 +5,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import org.hibernate.validator.constraints.CodePointLength;
 
-@Schema(
-        name = "CreateTodoRequest",
-        description =
-                "Fields for a new todo. The title is required; completed defaults to false when"
-                        + " omitted or null.")
+@Schema(name = "CreateTodoRequest", description = "Todo to create.")
 public record CreateTodoRequest(
         @Schema(
                         type = "string",
-                        description =
-                                "Title is trimmed before validation and storage; it must contain 1"
-                                    + " to 200 Unicode code points after trimming; U+0000 is not"
-                                    + " allowed.",
+                        description = "Title as supplied.",
                         minLength = 1,
+                        maxLength = 200,
                         example = "Buy groceries",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotBlank(message = "{validation.notBlank}")
@@ -26,16 +20,12 @@ public record CreateTodoRequest(
                 String title,
         @Schema(
                         types = {"boolean", "null"},
-                        description =
-                                "Completion state. Defaults to false; null is treated as false.",
+                        description = "Completion state.",
                         defaultValue = "false",
                         requiredMode = Schema.RequiredMode.NOT_REQUIRED)
                 Boolean completed) {
 
     public CreateTodoRequest {
-        if (title != null) {
-            title = title.strip();
-        }
         if (completed == null) {
             completed = false;
         }

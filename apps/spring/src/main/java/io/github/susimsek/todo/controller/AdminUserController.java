@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/users")
 @RequiredArgsConstructor
-@Tag(name = "Administration", description = "Administrative operations.")
+@Tag(name = "Administration", description = "Administration operations.")
 @SecurityRequirement(name = "bearerAuth")
 public class AdminUserController {
 
@@ -30,13 +30,13 @@ public class AdminUserController {
     @Operation(
             operationId = "listUsers",
             summary = "List users",
-            description = "Returns a zero-based page of users ordered by ID. Requires ROLE_ADMIN.")
-    @ApiResponse(responseCode = "200", description = "User accounts.")
+            description = "Lists users. Requires ROLE_ADMIN.")
+    @ApiResponse(responseCode = "200", description = "Users.")
     @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
     @ApiResponse(responseCode = "403", ref = "#/components/responses/Forbidden")
     @ApiResponse(
             responseCode = "422",
-            description = "Invalid pagination parameters.",
+            description = "Validation error.",
             content =
                     @io.swagger.v3.oas.annotations.media.Content(
                             mediaType = "application/problem+json",

@@ -143,7 +143,7 @@ func (r *titleRepository) PatchTodo(_ context.Context, userID uuid.UUID, id int6
 	return entity.Todo{ID: id, UserID: userID, Title: *title, Completed: *completed}, nil
 }
 
-func TestTodoTitlesAreTrimmedAndValidatedAtRequestBoundary(t *testing.T) {
+func TestTodoTitlesPreserveWhitespaceAndValidateRawLengthAtRequestBoundary(t *testing.T) {
 	tokens, err := security.NewManager("0123456789abcdef0123456789abcdef", testIssuer, 1800, 604800)
 	if err != nil {
 		t.Fatal(err)
@@ -163,8 +163,8 @@ func TestTodoTitlesAreTrimmedAndValidatedAtRequestBoundary(t *testing.T) {
 		{http.MethodPatch, "/api/todos/1", http.StatusOK},
 	} {
 		t.Run(tc.method, func(t *testing.T) {
-			validTitle := strings.Repeat("😀", 200)
-			body, err := json.Marshal(map[string]any{"title": " \t" + validTitle + " \n", "completed": false})
+			validTitle := " \t" + strings.Repeat("😀", 196) + " \n"
+			body, err := json.Marshal(map[string]any{"title": validTitle, "completed": false})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -174,7 +174,7 @@ func TestTodoTitlesAreTrimmedAndValidatedAtRequestBoundary(t *testing.T) {
 			if response.StatusCode != tc.status || data.title != validTitle {
 				t.Fatalf("status = %d, stored title = %q", response.StatusCode, data.title)
 			}
-			body, err = json.Marshal(map[string]any{"title": strings.Repeat("😀", 201), "completed": false})
+			body, err = json.Marshal(map[string]any{"title": " " + strings.Repeat("😀", 200), "completed": false})
 			if err != nil {
 				t.Fatal(err)
 			}

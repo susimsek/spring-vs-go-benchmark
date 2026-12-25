@@ -5,9 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-@Schema(description = "A single-use opaque refresh token.")
+@Schema(description = "Refresh token request.")
 public record RefreshRequest(
-        @Schema(description = "Current refresh token.", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Refresh token.", requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotBlank(message = "{validation.notBlank}")
                 @Size(min = 43, max = 43, message = "{validation.refreshToken}")
                 @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "{validation.refreshToken}")

@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(
         name = "LoginResponse",
-        description = "Short-lived HS256 bearer token.",
+        description = "Authentication tokens.",
         additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 public record LoginResponse(
         @Schema(
@@ -12,15 +12,11 @@ public record LoginResponse(
                         allowableValues = "Bearer",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 String tokenType,
-        @Schema(
-                        description = "Signed HS256 JWT; `sub` is the canonical UUID of the user.",
-                        requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Access token.", requiredMode = Schema.RequiredMode.REQUIRED)
                 String accessToken,
         @Schema(
                         description = "Token lifetime in seconds.",
                         requiredMode = Schema.RequiredMode.REQUIRED)
                 long expiresIn,
-        @Schema(
-                        description = "Single-use opaque refresh token.",
-                        requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Refresh token.", requiredMode = Schema.RequiredMode.REQUIRED)
                 String refreshToken) {}

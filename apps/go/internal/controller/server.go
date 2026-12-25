@@ -73,7 +73,7 @@ func (s *Server) Handler() *fiber.App {
 
 	config := huma.DefaultConfig("Todo API", "1.0.0")
 	config.AllowAdditionalPropertiesByDefault = true
-	config.Info.Description = "An API for authenticating users and managing their todo items."
+	config.Info.Description = "Authentication and todo API."
 	// Huma's default create hook adds a `$schema` field to response bodies.
 	// Keep it out of the shared response representation.
 	config.CreateHooks = nil
@@ -85,9 +85,9 @@ func (s *Server) Handler() *fiber.App {
 	})
 	config.Servers = []*huma.Server{{URL: "http://localhost:8080", Description: "Local development server."}}
 	config.Tags = []*huma.Tag{
-		{Name: "Authentication", Description: "Authenticate a user and issue an access token."},
-		{Name: "Todos", Description: "Create and manage todos owned by the authenticated user."},
-		{Name: "Administration", Description: "Administrative operations."},
+		{Name: "Authentication", Description: "Authentication operations."},
+		{Name: "Todos", Description: "Todos owned by the authenticated user."},
+		{Name: "Administration", Description: "Administration operations."},
 	}
 	config.Components.Responses = map[string]*huma.Response{}
 	config.OnAddOperation = append(config.OnAddOperation, customizeOperation)
@@ -96,7 +96,7 @@ func (s *Server) Handler() *fiber.App {
 			Type:         "http",
 			Scheme:       "bearer",
 			BearerFormat: "JWT",
-			Description:  "HS256 bearer JWT. Send it in the Authorization header as Bearer <token>. Tokens expire after the configured lifetime.",
+			Description:  "HS256 bearer JWT.",
 		},
 	}
 	s.api = humafiber.New(app, config)
@@ -107,20 +107,20 @@ func (s *Server) Handler() *fiber.App {
 		"/api/auth/login",
 		"Authentication",
 		"Log in",
-		"Authenticates a user and returns an access token and a refresh token.",
+		"Authenticates a user.",
 		http.StatusBadRequest,
 		http.StatusUnauthorized,
 	), s.login)
 
 	huma.Register(s.api, operation(
 		"refreshToken", http.MethodPost, "/api/auth/refresh", "Authentication", "Refresh tokens",
-		"Issues a new access token and refresh token. The previous refresh token is invalidated.",
+		"Rotates the refresh token.",
 		http.StatusBadRequest, http.StatusUnauthorized,
 	), s.refresh)
 
 	huma.Register(s.api, withDefaultStatus(operation(
 		"logout", http.MethodPost, "/api/auth/logout", "Authentication", "Log out",
-		"Revokes the refresh token. Issued access tokens remain valid until expiry. Unknown or already revoked tokens are accepted.",
+		"Revokes the refresh token. Access tokens remain valid until expiry.",
 		http.StatusBadRequest,
 	), http.StatusNoContent), s.logout)
 
@@ -128,7 +128,7 @@ func (s *Server) Handler() *fiber.App {
 		OperationID: "listUsers", Method: http.MethodGet, Path: "/api/admin/users",
 		Middlewares: huma.Middlewares{requireJSON},
 		Tags:        []string{"Administration"}, Summary: "List users",
-		Description: "Returns a zero-based page of users ordered by ID. Requires ROLE_ADMIN.",
+		Description: "Lists users. Requires ROLE_ADMIN.",
 		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusUnprocessableEntity},
 	})
 	huma.Register(s.api, adminOperation, s.listUsers)
@@ -139,7 +139,7 @@ func (s *Server) Handler() *fiber.App {
 		"/api/todos",
 		"Todos",
 		"List todos",
-		"Returns the authenticated user's todos, ordered by creation time and ID in descending order. Use completed to filter by completion state.",
+		"Lists the user's todos, ordered by creation time and ID descending.",
 		http.StatusUnauthorized,
 	))
 	huma.Register(s.api, listOperation, s.listTodos)
@@ -150,7 +150,7 @@ func (s *Server) Handler() *fiber.App {
 		"/api/todos",
 		"Todos",
 		"Create a todo",
-		"Creates a todo for the authenticated user. The title is trimmed; completed defaults to false when omitted or null.",
+		"Creates a todo.",
 		http.StatusBadRequest,
 		http.StatusUnauthorized,
 	)), http.StatusCreated)
@@ -162,7 +162,7 @@ func (s *Server) Handler() *fiber.App {
 		todoIDPath,
 		"Todos",
 		"Get a todo",
-		"Returns a todo owned by the authenticated user.",
+		"Returns a todo.",
 		http.StatusUnauthorized,
 		http.StatusNotFound,
 	))
@@ -172,7 +172,7 @@ func (s *Server) Handler() *fiber.App {
 
 	updateOperation := withSecurity(operation(
 		"updateTodo", http.MethodPut, todoIDPath, "Todos", "Replace a todo",
-		"Replaces the title and completion state of a todo owned by the authenticated user. Both fields are required.",
+		"Replaces a todo.",
 		http.StatusBadRequest, http.StatusUnauthorized, http.StatusNotFound,
 	))
 	huma.Register(s.api, updateOperation, s.updateTodo)
@@ -183,7 +183,7 @@ func (s *Server) Handler() *fiber.App {
 		todoIDPath,
 		"Todos",
 		"Update a todo",
-		"Updates supplied fields of a todo owned by the authenticated user. Omitted or null fields remain unchanged; an empty update is rejected.",
+		"Updates supplied fields; omitted or null fields are unchanged. Empty patches are invalid.",
 		http.StatusBadRequest,
 		http.StatusUnauthorized,
 		http.StatusNotFound,
@@ -197,7 +197,7 @@ func (s *Server) Handler() *fiber.App {
 		todoIDPath,
 		"Todos",
 		"Delete a todo",
-		"Deletes a todo owned by the authenticated user.",
+		"Deletes a todo.",
 		http.StatusUnauthorized,
 		http.StatusNotFound,
 	))

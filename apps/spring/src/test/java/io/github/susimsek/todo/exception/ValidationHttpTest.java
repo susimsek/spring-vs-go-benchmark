@@ -73,6 +73,9 @@ class ValidationHttpTest {
         for (var request :
                 new org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder[] {
                     post("/validation/login").contentType(MediaType.APPLICATION_JSON).content("{}"),
+                    post("/validation/create")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"),
                     get("/validation/page").param("page", "-1")
                 }) {
             var response = mvc.perform(request).andReturn().getResponse();
@@ -120,20 +123,23 @@ class ValidationHttpTest {
                         .get("code")
                         .asString());
 
-        var blankPatch =
-                mvc.perform(
-                                patch("/validation/todo/1")
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content("{\"title\":\"  \"}"))
-                        .andReturn()
-                        .getResponse();
-        assertEquals(
-                "INVALID_VALUE",
-                mapper.readTree(blankPatch.getContentAsString())
-                        .get("violations")
-                        .get(0)
-                        .get("code")
-                        .asString());
+        for (String title : new String[] {"  ", "\u2003"}) {
+            var blankPatch =
+                    mvc.perform(
+                                    patch("/validation/todo/1")
+                                            .contentType(MediaType.APPLICATION_JSON)
+                                            .content("{\"title\":\"" + title + "\"}"))
+                            .andReturn()
+                            .getResponse();
+            assertEquals(422, blankPatch.getStatus());
+            assertEquals(
+                    "INVALID_VALUE",
+                    mapper.readTree(blankPatch.getContentAsString())
+                            .get("violations")
+                            .get(0)
+                            .get("code")
+                            .asString());
+        }
 
         var invalidNumber =
                 mvc.perform(get("/validation/page").param("page", "-1")).andReturn().getResponse();
@@ -187,6 +193,30 @@ class ValidationHttpTest {
                             .getResponse();
             assertEquals(200, response.getStatus(), response.getContentAsString());
             assertEquals("false", response.getContentAsString());
+        }
+    }
+
+    @Test
+    void titleLengthIncludesBoundaryWhitespace() throws Exception {
+        var mvc = mvc();
+        String validTitle = " " + "x".repeat(198) + " ";
+        String tooLongTitle = " " + "x".repeat(200) + " ";
+        record TitleCase(String title, int status) {}
+        for (var test :
+                new TitleCase[] {
+                    new TitleCase(validTitle, 200), new TitleCase(tooLongTitle, 422)
+                }) {
+            var response =
+                    mvc.perform(
+                                    post("/validation/create")
+                                            .contentType(MediaType.APPLICATION_JSON)
+                                            .content(
+                                                    "{\"title\":\""
+                                                            + test.title()
+                                                            + "\",\"completed\":false}"))
+                            .andReturn()
+                            .getResponse();
+            assertEquals(test.status(), response.getStatus());
         }
     }
 
