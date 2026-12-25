@@ -13,6 +13,20 @@ import (
 
 func validationViolations(errs []error) []dto.APIViolation {
 	var unexpected *dto.APIViolation
+	titlePatternError := false
+	for _, err := range errs {
+		var detailer huma.ErrorDetailer
+		if !errors.As(err, &detailer) {
+			continue
+		}
+		detail := detailer.ErrorDetail()
+		if detail != nil && detail.Location == titleLocation &&
+			(detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, titlePattern) ||
+				detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, patchTitlePattern)) {
+			titlePatternError = true
+			break
+		}
+	}
 	violations := make([]dto.APIViolation, 0, len(errs))
 	for _, err := range errs {
 		var detailer huma.ErrorDetailer
@@ -24,6 +38,10 @@ func validationViolations(errs []error) []dto.APIViolation {
 			continue
 		}
 		field := validationField(detail.Location)
+		if titlePatternError && field == "title" &&
+			detail.Message == fmt.Sprintf(validation.MsgExpectedMinLength, 1) {
+			continue
+		}
 		// Wrong JSON types take priority over other validation errors.
 		if invalidBodyType(detail) {
 			return []dto.APIViolation{invalidViolation(field, "validation.invalid")}

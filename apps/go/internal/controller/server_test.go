@@ -184,6 +184,9 @@ func TestPatchOpenAPIDocumentsNullAsOmittedAndRawLength(t *testing.T) {
 	if !title.Nullable {
 		t.Error("patch title schema must allow null")
 	}
+	if title.MinLength == nil || *title.MinLength != 1 {
+		t.Errorf("patch title minLength = %v, want 1", title.MinLength)
+	}
 	if title.MaxLength == nil || *title.MaxLength != 200 {
 		t.Errorf("patch title maxLength = %v, want 200", title.MaxLength)
 	}
@@ -211,8 +214,8 @@ func TestCreateAndUpdateSchemasDocumentTitleConstraints(t *testing.T) {
 	}
 
 	title := schema.Properties["title"]
-	if title == nil || title.MaxLength == nil || *title.MaxLength != 200 {
-		t.Fatalf("create title schema = %v, want maxLength 200", title)
+	if title == nil || title.MinLength == nil || *title.MinLength != 1 || title.MaxLength == nil || *title.MaxLength != 200 {
+		t.Fatalf("create title schema = %v, want minLength 1 and maxLength 200", title)
 	}
 	if title.Pattern != titlePattern {
 		t.Errorf("create title pattern = %q, want %q", title.Pattern, titlePattern)
@@ -228,8 +231,8 @@ func TestCreateAndUpdateSchemasDocumentTitleConstraints(t *testing.T) {
 		t.Fatal("update request schema is missing")
 	}
 	title = schema.Properties["title"]
-	if title == nil || title.MaxLength == nil || *title.MaxLength != 200 {
-		t.Fatalf("update title schema = %v, want maxLength 200", title)
+	if title == nil || title.MinLength == nil || *title.MinLength != 1 || title.MaxLength == nil || *title.MaxLength != 200 {
+		t.Fatalf("update title schema = %v, want minLength 1 and maxLength 200", title)
 	}
 	if title.Pattern != titlePattern {
 		t.Errorf("update title pattern = %q, want %q", title.Pattern, titlePattern)
