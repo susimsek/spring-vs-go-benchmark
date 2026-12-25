@@ -24,6 +24,6 @@ type RefreshRequest struct {
 type LoginResponse struct {
 	RefreshToken string `json:"refreshToken" doc:"Refresh token."`
 	TokenType    string `json:"tokenType" enum:"Bearer" example:"Bearer" doc:"Token type."`
-	AccessToken  string `json:"accessToken" example:"eyJhbGciOiJIUzI1NiJ9..." doc:"Signed HS256 JWT; sub is the canonical UUID string of the user ID."`
+	AccessToken  string `json:"accessToken" example:"eyJhbGciOiJIUzI1NiJ9..." doc:"Access token."`
 	ExpiresIn    int64  `json:"expiresIn" example:"1800" doc:"Token lifetime in seconds."`
 }
