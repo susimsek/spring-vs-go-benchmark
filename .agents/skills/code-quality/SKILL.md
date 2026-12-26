@@ -58,7 +58,7 @@ Make small reviewable changes. When current behavior is not covered and a refact
 - Jackson's scalar-coercion flag does not cover conversion *to* `String`; retain or replace textual coercion configuration only after checking actual JSON type handling in both applications.
 - Go uses Fiber, Huma, and GORM. Preserve request context for audit and cancellation; use standard errors and wrap causes. Keep Huma/Fiber error adaptation only where the documented `code`, `timestamp`, `violations`, media type, or security response requires it.
 - The PostgreSQL schema, indexes, BCrypt cost, JWT settings, and k6 workload are shared. Preserve the UUID user ID, sequence-backed todo ID, and ownership constraints.
-- Do not refactor generated output, `.env`, retained results, LGTM state, or unrelated files. Do not add integration-test files permanently unless requested.
+- Do not refactor generated output, `.env`, retained results, LGTM state, or unrelated files. Do not leave temporary integration-test harnesses or artifacts in the repository; keep focused integration tests when they provide durable coverage and fit the project test setup.
 - Review OpenAPI and docs when contract-facing behavior changes. Avoid repeated API-description metadata when the framework can generate the same useful result.
 
 ## Reference material
