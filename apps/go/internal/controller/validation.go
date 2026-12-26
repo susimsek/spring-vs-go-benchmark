@@ -13,33 +13,15 @@ import (
 
 func validationViolations(errs []error) []dto.APIViolation {
 	var unexpected *dto.APIViolation
-	titlePatternError := false
-	for _, err := range errs {
-		var detailer huma.ErrorDetailer
-		if !errors.As(err, &detailer) {
-			continue
-		}
-		detail := detailer.ErrorDetail()
-		if detail != nil && detail.Location == titleLocation &&
-			(detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, titlePattern) ||
-				detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, patchTitlePattern)) {
-			titlePatternError = true
-			break
-		}
-	}
+	titlePatternError := hasTitlePatternError(errs)
 	violations := make([]dto.APIViolation, 0, len(errs))
 	for _, err := range errs {
-		var detailer huma.ErrorDetailer
-		if !errors.As(err, &detailer) {
-			continue
-		}
-		detail := detailer.ErrorDetail()
+		detail := errorDetail(err)
 		if detail == nil {
 			continue
 		}
 		field := validationField(detail.Location)
-		if titlePatternError && field == "title" &&
-			detail.Message == fmt.Sprintf(validation.MsgExpectedMinLength, 1) {
+		if ignoreTitleMinimumLength(titlePatternError, field, detail) {
 			continue
 		}
 		// Wrong JSON types take priority over other validation errors.
@@ -59,6 +41,36 @@ func validationViolations(errs []error) []dto.APIViolation {
 		return []dto.APIViolation{*unexpected}
 	}
 	return violations
+}
+
+func hasTitlePatternError(errs []error) bool {
+	for _, err := range errs {
+		if isTitlePatternError(errorDetail(err)) {
+			return true
+		}
+	}
+	return false
+}
+
+func errorDetail(err error) *huma.ErrorDetail {
+	var detailer huma.ErrorDetailer
+	if !errors.As(err, &detailer) {
+		return nil
+	}
+	return detailer.ErrorDetail()
+}
+
+func isTitlePatternError(detail *huma.ErrorDetail) bool {
+	if detail == nil || detail.Location != titleLocation {
+		return false
+	}
+	return detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, titlePattern) ||
+		detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, patchTitlePattern)
+}
+
+func ignoreTitleMinimumLength(titlePatternError bool, field string, detail *huma.ErrorDetail) bool {
+	return titlePatternError && field == "title" &&
+		detail.Message == fmt.Sprintf(validation.MsgExpectedMinLength, 1)
 }
 
 func unknownFieldViolation(field string) dto.APIViolation {
@@ -133,32 +145,60 @@ func hasNullCharacter(value any) bool {
 }
 
 func violationCode(field, missingField string, detail *huma.ErrorDetail) dto.ViolationCode {
-	missingCompleted := missingField == field && missingField != ""
-	nullCompleted := detail.Location == "body.completed" && detail.Value == nil && detail.Message == validation.MsgExpectedBoolean
-	if field == "completed" && (missingCompleted || nullCompleted) {
-		return dto.ViolationCodeRequired
+	if field == "completed" {
+		return completedViolationCode(field, missingField, detail)
 	}
-	if field != "username" && field != "password" && field != "title" {
+	if !isStringValidationField(field) {
 		return dto.ViolationCodeInvalidValue
 	}
-	nullString := detail.Value == nil && detail.Message == validation.MsgExpectedString
-	if field == "password" && (missingField != "" || nullString || detail.Message == fmt.Sprintf(validation.MsgExpectedMinLength, 1)) {
+	if field == "password" && passwordIsEmpty(missingField, detail) {
 		return dto.ViolationCodeEmpty
 	}
-	if missingField != "" || nullString {
+	if missingField != "" || nullString(detail) {
 		return dto.ViolationCodeRequired
 	}
-	if field == "title" && detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, patchTitlePattern) {
+	if invalidTitleValue(field, detail) {
 		return dto.ViolationCodeInvalidValue
 	}
-	if field == "title" && hasNullCharacter(detail.Value) {
-		return dto.ViolationCodeInvalidValue
-	}
-	patternPrefix, _, _ := strings.Cut(validation.MsgExpectedMatchPattern, "%s")
-	if field != "password" && strings.HasPrefix(detail.Message, patternPrefix) {
+	if field != "password" && isPatternValidationError(detail.Message) {
 		return dto.ViolationCodeRequired
 	}
 	return dto.ViolationCodeInvalidValue
+}
+
+func completedViolationCode(field, missingField string, detail *huma.ErrorDetail) dto.ViolationCode {
+	missing := missingField == field && missingField != ""
+	null := detail.Location == "body.completed" && detail.Value == nil && detail.Message == validation.MsgExpectedBoolean
+	if missing || null {
+		return dto.ViolationCodeRequired
+	}
+	return dto.ViolationCodeInvalidValue
+}
+
+func isStringValidationField(field string) bool {
+	return field == "username" || field == "password" || field == "title"
+}
+
+func passwordIsEmpty(missingField string, detail *huma.ErrorDetail) bool {
+	return missingField != "" || nullString(detail) ||
+		detail.Message == fmt.Sprintf(validation.MsgExpectedMinLength, 1)
+}
+
+func nullString(detail *huma.ErrorDetail) bool {
+	return detail.Value == nil && detail.Message == validation.MsgExpectedString
+}
+
+func invalidTitleValue(field string, detail *huma.ErrorDetail) bool {
+	if field != "title" {
+		return false
+	}
+	return detail.Message == fmt.Sprintf(validation.MsgExpectedMatchPattern, patchTitlePattern) ||
+		hasNullCharacter(detail.Value)
+}
+
+func isPatternValidationError(message string) bool {
+	patternPrefix, _, _ := strings.Cut(validation.MsgExpectedMatchPattern, "%s")
+	return strings.HasPrefix(message, patternPrefix)
 }
 
 func requiredBodyField(message string) string {
