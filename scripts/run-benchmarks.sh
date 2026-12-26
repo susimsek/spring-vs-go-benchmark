@@ -33,8 +33,10 @@ OUTPUT_ROOT="$(cd "$OUTPUT_ROOT" && pwd -P)"
 APP_PORT="${APP_PORT:-18080}"
 APP_BASE_URL="${APP_BASE_URL:-http://127.0.0.1:${APP_PORT}}"
 OTEL_EXPORTER_OTLP_ENDPOINT="${OTEL_EXPORTER_OTLP_ENDPOINT:-http://127.0.0.1:4318}"
+OTEL_TRACES_SAMPLER="${OTEL_TRACES_SAMPLER:-parentbased_traceidratio}"
+OTEL_TRACES_SAMPLER_ARG="${OTEL_TRACES_SAMPLER_ARG:-1.0}"
 OTEL_GO_X_RUNTIME_METRICS_OPTIN="${OTEL_GO_X_RUNTIME_METRICS_OPTIN:-go.memory.gc.pause.duration,go.memory.gc.cycles}"
-export OTEL_EXPORTER_OTLP_ENDPOINT OTEL_GO_X_RUNTIME_METRICS_OPTIN
+export OTEL_EXPORTER_OTLP_ENDPOINT OTEL_TRACES_SAMPLER OTEL_TRACES_SAMPLER_ARG OTEL_GO_X_RUNTIME_METRICS_OPTIN
 OBSERVABILITY_STACK_VERSION="not-installed"
 PROCESS_COLLECTOR=""
 if command -v brew >/dev/null 2>&1; then
@@ -398,7 +400,7 @@ fi
   printf 'observability_stack=grafana-otel-lgtm\nobservability_stack_version=%s\notlp_endpoint=%s\n' \
     "$OBSERVABILITY_STACK_VERSION" "$OTEL_EXPORTER_OTLP_ENDPOINT"
   printf 'otel_traces_sampler=%s\notel_traces_sampler_arg=%s\n' \
-    "${OTEL_TRACES_SAMPLER:-framework-default}" "${OTEL_TRACES_SAMPLER_ARG:-application-default}"
+    "$OTEL_TRACES_SAMPLER" "$OTEL_TRACES_SAMPLER_ARG"
   printf 'load_generator=k6\nk6_version=%s\nk6_binary=%s\n' "$K6_REQUIRED_VERSION" "$K6_BIN"
   printf 'k6_pre_allocated_vus=%s\n' "${K6_PRE_ALLOCATED_VUS:-automatic}"
   printf 'candidate_order=%s\nload_rates_journeys_per_second=%s\niterations=%s\n' \

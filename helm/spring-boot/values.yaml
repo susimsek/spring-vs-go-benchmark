@@ -33,6 +33,9 @@ databasePool:
   maxConnections: 32
 otlp:
   endpoint: http://otel-lgtm:4318
+tracing:
+  sampler: parentbased_traceidratio
+  samplerArg: "1.0"
 probes:
   livenessPath: /actuator/health/liveness
   readinessPath: /actuator/health/readiness

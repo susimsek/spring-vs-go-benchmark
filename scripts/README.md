@@ -37,6 +37,8 @@ The runner terminates only the candidate app and k6 processes. PostgreSQL remain
 
 By default, the candidate listens on `127.0.0.1:18080`. Set `APP_PORT` and `APP_BASE_URL` to override the app address. Application telemetry and, by default, k6 metrics are exported over OTLP to the local Collector (`http://127.0.0.1:4318` by default). Set `K6_OTEL_OUTPUT=false` to disable k6's OTLP output. `INCLUDE_ADMIN_LIST=true` enables an additional admin-list request for journeys using the seeded administrator; it is not guaranteed in a short run. No application endpoint is scraped. `environment.txt` records the app URL, OTLP endpoint, export setting, and installed `grafana-otel-lgtm` formula version.
 
+Both applications use the standard `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG` environment variables. The runner defaults to `parentbased_traceidratio` and `1.0` for both candidates. Set them before the run to change the sampling policy consistently, for example `OTEL_TRACES_SAMPLER=parentbased_traceidratio OTEL_TRACES_SAMPLER_ARG=0.25 scripts/run-benchmarks.sh`. Compose and both Helm charts pass the same variables to their application containers.
+
 Install LGTM from the published Homebrew tap; this benchmark checkout does not maintain its own formula:
 
 ```sh

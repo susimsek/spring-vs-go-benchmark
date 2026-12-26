@@ -62,7 +62,10 @@ func Start(ctx context.Context) (func(context.Context) error, error) {
 		_ = metrics.Shutdown(ctx)
 		return nil, fmt.Errorf("create log exporter: %w", err)
 	}
-	tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(traces), sdktrace.WithResource(res))
+	tp := sdktrace.NewTracerProvider(
+		sdktrace.WithBatcher(traces),
+		sdktrace.WithResource(res),
+	)
 	mp := sdkmetric.NewMeterProvider(
 		sdkmetric.WithReader(sdkmetric.NewPeriodicReader(metrics, sdkmetric.WithProducer(otelruntime.NewProducer()))),
 		sdkmetric.WithResource(res),

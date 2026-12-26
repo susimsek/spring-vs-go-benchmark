@@ -84,6 +84,10 @@ spec:
               value: {{ .Values.databasePool.maxConnections | quote }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: {{ .Values.otlp.endpoint | quote }}
+            - name: OTEL_TRACES_SAMPLER
+              value: {{ .Values.tracing.sampler | quote }}
+            - name: OTEL_TRACES_SAMPLER_ARG
+              value: {{ .Values.tracing.samplerArg | quote }}
           startupProbe:
             httpGet:
               path: {{ include "benchmark.livenessPath" . | quote }}
