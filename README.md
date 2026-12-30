@@ -11,9 +11,9 @@
 [![Grafana](https://img.shields.io/badge/Grafana-Observability-F46800?logo=grafana&logoColor=white)](https://grafana.com/)
 [![Java](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![GraalVM](https://img.shields.io/badge/GraalVM-25-FF6600?logo=graalvm)](https://www.graalvm.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot/)
 [![Go](https://img.shields.io/badge/Go-1.27.5-00ADD8?logo=go&logoColor=white)](https://go.dev/)
-[![Fiber](https://img.shields.io/badge/Fiber-3.7.0-00ACD7?logo=go&logoColor=white)](https://gofiber.io/)
+[![Fiber](https://img.shields.io/badge/Fiber-3.8.0-00ACD7?logo=go&logoColor=white)](https://gofiber.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-19-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![k6](https://img.shields.io/badge/k6-2.4.0-7D64FF?logo=k6&logoColor=white)](https://grafana.com/oss/k6/)
 [![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-OTLP-000000?logo=opentelemetry&logoColor=white)](https://opentelemetry.io/)
@@ -169,7 +169,7 @@ Check releases with `helm list` and remove one with `helm uninstall <release>`.
 
 | Layer | Spring Boot JVM | Spring Boot Native | Go Fiber |
 |---|---|---|---|
-| Framework | Spring Boot 4.2.0 | Spring Boot 4.2.0 | Fiber 3.7.0 |
+| Framework | Spring Boot 4.2.1 | Spring Boot 4.2.1 | Fiber 3.8.0 |
 | Runtime | GraalVM CE JVM, Java 25 | GraalVM CE Native Image | Go 1.27.5 |
 | HTTP server | Tomcat | Tomcat | FastHTTP |
 | Concurrency | Virtual threads | Virtual threads | Goroutines |
@@ -181,6 +181,8 @@ Check releases with `helm list` and remove one with `helm uninstall <release>`.
 | Code quality | SonarCloud | SonarCloud | SonarCloud |
 
 ## Results
+
+The application technology table describes the current checkout. The preserved benchmark results below were measured with the versions listed in the [benchmark report](docs/benchmark-results.md); they have not been rerun after these dependency updates.
 
 This comparison used a target load of 60 user journeys/s. Each journey contains 12 HTTP requests. Latencies are medians of the corresponding statistics from three repetitions; the full method and raw evidence are in the [benchmark report](docs/benchmark-results.md).
 

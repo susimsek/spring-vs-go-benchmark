@@ -4,8 +4,8 @@
 
 Build and run a reproducible local comparison of the same authenticated ToDo REST API in three production-style variants:
 
-1. Spring Boot 4.2.0 on a JVM.
-2. The same Spring Boot 4.2.0 code compiled as a GraalVM Native Image.
+1. Spring Boot 4.2.1 on a JVM.
+2. The same Spring Boot 4.2.1 code compiled as a GraalVM Native Image.
 3. Go 1.27.5.
 
 All variants use one shared PostgreSQL 19.0 server, schema, indexes, seeded dataset, BCrypt password hashes (work factor 10), JWT format, API contract, and k6 workload. The measured data path uses Spring Data JPA/Hibernate in both Spring variants and GORM in Go. Runtime-specific performance settings may differ, but each candidate gets the same host and database conditions and its settings are frozen before the comparison runs. The current measurement phase runs the binaries and PostgreSQL directly on the Mac; Compose and Helm are available for container deployments; neither is required for the local run.

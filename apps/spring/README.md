@@ -13,18 +13,18 @@ The application keeps singular, layer-oriented packages under `io.github.susimse
 
 ## Versions and sources
 
-`pom.xml` pins Spring Boot 4.2.0 and Java 25. Local builds use SDKMAN GraalVM Community 25.6.5.1 (Java 25.0.5.1) from `.sdkmanrc` and Maven 3.9.12. The JVM image uses a distroless Java 25 runtime. Spring announced Boot 4.2.0 GA on November 19, 2026: [Spring Boot 4.2.0 available now](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/).
+`pom.xml` pins Spring Boot 4.2.1 and Java 25. Local builds use SDKMAN GraalVM Community 25.6.5.1 (Java 25.0.5.1) from `.sdkmanrc` and Maven 3.9.12. The JVM image uses a distroless Java 25 runtime. See the [Spring Boot 4.2.1 release notes](https://github.com/spring-projects/spring-boot/releases/tag/v4.2.1).
 
-Maven resolves these application dependencies from the Spring Boot 4.2.0 dependency management unless stated otherwise:
+Maven resolves these application dependencies from the Spring Boot 4.2.1 dependency management unless stated otherwise:
 
 | Component | Resolved version |
 | --- | ---: |
-| Spring Data JPA | 4.2.0 |
-| Spring Security | 7.2.0 |
-| Hibernate ORM | 7.4.15.Final (Spring Boot managed) |
+| Spring Data JPA | 4.2.1 |
+| Spring Security | 7.2.1 |
+| Hibernate ORM | 7.4.18.Final (Spring Boot managed) |
 | HikariCP | 7.1.0 |
-| Spring Boot OpenTelemetry starter | 4.2.0 |
-| PostgreSQL JDBC | 42.7.14 |
+| Spring Boot OpenTelemetry starter | 4.2.1 |
+| PostgreSQL JDBC | 42.7.15 |
 | Springdoc OpenAPI WebMVC UI | 3.2.1 |
 | GraalVM Native Build Tools Maven plugin | 1.1.18 |
 | Project Lombok | 1.18.48 (provided; annotation processor) |
